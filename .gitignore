@@ -1,0 +1,37 @@
+# Secretos: nunca commitear
+.env
+.env.sicda
+*.env.SECRETO
+
+# Tokens de API de los agentes SICDA (los escribe bootstrap_agentes.py)
+sicda/.env.sicda
+
+# Backups generados por backup_sicda.sh
+sicda_backup_*.tar
+sicda_backup_*.tar.sha256
+sicda_backup_*.env.SECRETO
+volumenes/
+PROYECTO
+VERSION
+
+# Output de los scripts
+sicda/reportes_oficiales_pdf/
+sicda/*.log
+siem_bulk_alerts.log
+*.log
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Editores / SO
+.vscode/
+.idea/
+.DS_Store
+*.swp
+
+# El zip original ya quedó desempaquetado en sicda/
+sicda_backup_v8.zip

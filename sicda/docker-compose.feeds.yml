@@ -1,0 +1,50 @@
+# Feeds reales de CTI para OpenCTI (sin API key). Se usa junto al compose principal:
+#   docker compose -f docker-compose.yml -f sicda/docker-compose.feeds.yml up -d
+services:
+  connector-urlhaus:
+    image: opencti/connector-urlhaus:7.260928.1
+    environment:
+      - OPENCTI_URL=http://opencti:8080
+      - OPENCTI_TOKEN=${OPENCTI_ADMIN_TOKEN}
+      - CONNECTOR_ID=${CONNECTOR_URLHAUS_ID}
+      - CONNECTOR_NAME=Abuse.ch URLhaus
+      - CONNECTOR_SCOPE=urlhaus
+      - CONNECTOR_LOG_LEVEL=error
+      - URLHAUS_CSV_URL=https://urlhaus.abuse.ch/downloads/csv_recent/
+      - CONNECTOR_DURATION_PERIOD=P1D
+      - URLHAUS_IMPORT_OFFLINE=false
+      - URLHAUS_THREATS_FROM_LABELS=true
+    restart: always
+    depends_on:
+      opencti:
+        condition: service_healthy
+  connector-threatfox:
+    image: opencti/connector-threatfox:7.260928.1
+    environment:
+      - OPENCTI_URL=http://opencti:8080
+      - OPENCTI_TOKEN=${OPENCTI_ADMIN_TOKEN}
+      - CONNECTOR_ID=${CONNECTOR_THREATFOX_ID}
+      - CONNECTOR_NAME=ThreatFox
+      - CONNECTOR_SCOPE=threatfox
+      - CONNECTOR_LOG_LEVEL=error
+      - THREATFOX_CSV_URL=https://threatfox.abuse.ch/export/csv/recent/
+      - THREATFOX_INTERVAL=1
+    restart: always
+    depends_on:
+      opencti:
+        condition: service_healthy
+  connector-cisa-kev:
+    image: opencti/connector-cisa-known-exploited-vulnerabilities:7.260928.1
+    environment:
+      - OPENCTI_URL=http://opencti:8080
+      - OPENCTI_TOKEN=${OPENCTI_ADMIN_TOKEN}
+      - CONNECTOR_ID=${CONNECTOR_CISA_KEV_ID}
+      - CONNECTOR_NAME=CISA Known Exploited Vulnerabilities
+      - CONNECTOR_SCOPE=cisa
+      - CONNECTOR_LOG_LEVEL=error
+      - CONNECTOR_DURATION_PERIOD=P1D
+      - CISA_TLP=TLP:CLEAR
+    restart: always
+    depends_on:
+      opencti:
+        condition: service_healthy

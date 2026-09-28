@@ -1,0 +1,369 @@
+{
+  "type": "bundle",
+  "id": "bundle--068e82c7-0eba-44d7-afc1-e61093156ee4",
+  "objects": [
+    {
+      "type": "location",
+      "spec_version": "2.1",
+      "id": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Argentina",
+      "country": "AR",
+      "x_opencti_location_type": "Country"
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Defense",
+      "identity_class": "class",
+      "description": "Sector Defensa.",
+      "x_opencti_aliases": [
+        "Defensa"
+      ]
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--234206fb-8b02-5c94-a200-6e5741517841",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Estado Mayor Conjunto de las Fuerzas Armadas",
+      "description": "Organismo de conducción militar conjunta de las Fuerzas Armadas argentinas.",
+      "identity_class": "organization",
+      "x_opencti_organization_type": "other",
+      "x_opencti_aliases": [
+        "EMCO"
+      ]
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--f1baeb59-942c-5e1a-869a-fabef7a7c05f",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Ejército Argentino",
+      "description": "Fuerza Armada terrestre de la República Argentina.",
+      "identity_class": "organization",
+      "x_opencti_organization_type": "other",
+      "x_opencti_aliases": [
+        "EA"
+      ]
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--b1f5850f-db75-5c12-bc4a-fa95e68aff0a",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Fuerza Aérea Argentina",
+      "description": "Fuerza Armada aeroespacial de la República Argentina.",
+      "identity_class": "organization",
+      "x_opencti_organization_type": "other",
+      "x_opencti_aliases": [
+        "FAA"
+      ]
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--6f4c617d-065f-52ee-8c9b-a0a83f0845b1",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Armada Argentina",
+      "description": "Fuerza Armada naval de la República Argentina.",
+      "identity_class": "organization",
+      "x_opencti_organization_type": "other",
+      "x_opencti_aliases": [
+        "ARA"
+      ]
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--2a025e9b-c6b5-526b-8f94-05089335637e",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Comando Conjunto de Ciberdefensa",
+      "description": "Comando conjunto responsable de las operaciones de ciberdefensa del instrumento militar.",
+      "identity_class": "organization",
+      "x_opencti_organization_type": "csirt"
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--7945fd46-ebb5-57bb-9e99-bbc5bfb9c48b",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Dirección de Ciberdefensa del Ejército Argentino",
+      "description": "Elemento de ciberdefensa del Ejército Argentino.",
+      "identity_class": "organization",
+      "x_opencti_organization_type": "csirt"
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--7f2f964b-14d2-53a2-bb46-2410d3b40576",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Dirección de Ciberdefensa de la Fuerza Aérea Argentina",
+      "description": "Elemento de ciberdefensa de la Fuerza Aérea Argentina.",
+      "identity_class": "organization",
+      "x_opencti_organization_type": "csirt"
+    },
+    {
+      "type": "identity",
+      "spec_version": "2.1",
+      "id": "identity--c3265ccc-ae52-5aac-aa78-d580b5ce9dfb",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "name": "Dirección de Ciberdefensa de la Armada Argentina",
+      "description": "Elemento de ciberdefensa de la Armada Argentina.",
+      "identity_class": "organization",
+      "x_opencti_organization_type": "csirt"
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--57828e53-6984-58fe-91b7-6e6c3a44d820",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--2a025e9b-c6b5-526b-8f94-05089335637e",
+      "target_ref": "identity--234206fb-8b02-5c94-a200-6e5741517841",
+      "description": "Dependencia orgánica.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5a73b57a-0b5e-5694-b84c-2a03ed3c3ffc",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--7945fd46-ebb5-57bb-9e99-bbc5bfb9c48b",
+      "target_ref": "identity--f1baeb59-942c-5e1a-869a-fabef7a7c05f",
+      "description": "Dependencia orgánica.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--213795b2-d010-5e41-b1a4-8027d358a0bd",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--7f2f964b-14d2-53a2-bb46-2410d3b40576",
+      "target_ref": "identity--b1f5850f-db75-5c12-bc4a-fa95e68aff0a",
+      "description": "Dependencia orgánica.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--fd0fc825-c8c2-54cd-b679-2b306b5da509",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--c3265ccc-ae52-5aac-aa78-d580b5ce9dfb",
+      "target_ref": "identity--6f4c617d-065f-52ee-8c9b-a0a83f0845b1",
+      "description": "Dependencia orgánica.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--1a9e9720-0a5c-5005-8156-cbc374815bf1",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--234206fb-8b02-5c94-a200-6e5741517841",
+      "target_ref": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "description": "Pertenencia sectorial.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--12509f2b-a978-580a-ac71-a10d3b2b2362",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--f1baeb59-942c-5e1a-869a-fabef7a7c05f",
+      "target_ref": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "description": "Pertenencia sectorial.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--39e5439b-aef1-56b0-8a11-38f772899cda",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--b1f5850f-db75-5c12-bc4a-fa95e68aff0a",
+      "target_ref": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "description": "Pertenencia sectorial.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--71972493-f788-51a8-814a-84b0fdf06cca",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--6f4c617d-065f-52ee-8c9b-a0a83f0845b1",
+      "target_ref": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "description": "Pertenencia sectorial.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--7515e39f-ae5d-5575-8efb-c1d34f089e44",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--2a025e9b-c6b5-526b-8f94-05089335637e",
+      "target_ref": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "description": "Pertenencia sectorial.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--e32d669f-c491-52e3-9761-17e97f445671",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--7945fd46-ebb5-57bb-9e99-bbc5bfb9c48b",
+      "target_ref": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "description": "Pertenencia sectorial.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--d9b9b2ad-eace-5a53-b791-a2dc1aea0e6a",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--7f2f964b-14d2-53a2-bb46-2410d3b40576",
+      "target_ref": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "description": "Pertenencia sectorial.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--21e0b42e-a26d-5a26-8a9f-37539ffffa91",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "part-of",
+      "source_ref": "identity--c3265ccc-ae52-5aac-aa78-d580b5ce9dfb",
+      "target_ref": "identity--a60aa444-a004-5549-9dcf-5798d82b34da",
+      "description": "Pertenencia sectorial.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--4fdeaf1f-757f-504b-859d-a65f474385c6",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "located-at",
+      "source_ref": "identity--234206fb-8b02-5c94-a200-6e5741517841",
+      "target_ref": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "description": "Radicación.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--f1f18527-a97f-5aa3-94ec-4d131cbd61d2",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "located-at",
+      "source_ref": "identity--f1baeb59-942c-5e1a-869a-fabef7a7c05f",
+      "target_ref": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "description": "Radicación.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5178f69d-62a6-5c07-a347-470a40281a10",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "located-at",
+      "source_ref": "identity--b1f5850f-db75-5c12-bc4a-fa95e68aff0a",
+      "target_ref": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "description": "Radicación.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--5f0da8b4-ba52-56a8-886d-31eca18c0324",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "located-at",
+      "source_ref": "identity--6f4c617d-065f-52ee-8c9b-a0a83f0845b1",
+      "target_ref": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "description": "Radicación.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--cf2e6300-7e6d-59f4-96cf-e7b52d651e80",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "located-at",
+      "source_ref": "identity--2a025e9b-c6b5-526b-8f94-05089335637e",
+      "target_ref": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "description": "Radicación.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--24192d81-a01b-5a1e-a0de-00c26da83158",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "located-at",
+      "source_ref": "identity--7945fd46-ebb5-57bb-9e99-bbc5bfb9c48b",
+      "target_ref": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "description": "Radicación.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--a4189b7e-cd7b-5d71-9451-b24d3e3de0bd",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "located-at",
+      "source_ref": "identity--7f2f964b-14d2-53a2-bb46-2410d3b40576",
+      "target_ref": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "description": "Radicación.",
+      "confidence": 100
+    },
+    {
+      "type": "relationship",
+      "spec_version": "2.1",
+      "id": "relationship--1763aacf-be7f-558b-ae0c-149c1bace737",
+      "created": "2026-09-24T00:00:00.000Z",
+      "modified": "2026-09-24T00:00:00.000Z",
+      "relationship_type": "located-at",
+      "source_ref": "identity--c3265ccc-ae52-5aac-aa78-d580b5ce9dfb",
+      "target_ref": "location--a5c43e9c-7f5e-5fc2-b9eb-3c2eaf055301",
+      "description": "Radicación.",
+      "confidence": 100
+    }
+  ]
+}
