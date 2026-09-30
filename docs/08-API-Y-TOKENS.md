@@ -115,15 +115,34 @@ cuántas veces sin duplicar objetos.
 q() { curl -s -H "Authorization: Bearer $TOK" -H "Content-Type: application/json" \
       -d "{\"query\":\"$1\"}" http://localhost:8082/graphql; }
 
-q '{indicators(first:1){pageInfo{total}}}'
-q '{reports(first:1){pageInfo{total}}}'
-q '{identities(first:1){pageInfo{total}}}'
-q '{attackPatterns(first:1){pageInfo{total}}}'
-q '{vulnerabilities(first:1){pageInfo{total}}}'
+q '{indicators(first:1){pageInfo{globalCount}}}'
+q '{reports(first:1){pageInfo{globalCount}}}'
+q '{identities(first:1){pageInfo{globalCount}}}'
+q '{attackPatterns(first:1){pageInfo{globalCount}}}'
+q '{vulnerabilities(first:1){pageInfo{globalCount}}}'
 ```
 
 > En 7.x el tipo del token es `ApiToken` (no `Token`), `user.read()` sin `include_tokens=True` devuelve
 > `api_tokens` vacío, y `Query.connectors` no acepta `first`.
+
+### Trampas de esta versión (7.260928.1) — comprobadas
+
+Estas consultas **fallan** aunque parezcan correctas. Si te tiran
+`GRAPHQL_VALIDATION_FAILED`, el mensaje te dice el valor válido:
+
+| Querés | ❌ No funciona | ✅ Funciona |
+|---|---|---|
+| Total de objetos | `pageInfo{total}` | `pageInfo{globalCount}` |
+| Ordenar | `orderBy: created_at_DESC` | `orderBy: created_at` (en 7.260928.1 **no** existe el sufijo `_DESC`) |
+| Campos de fecha | `createdAt` | `created_at` |
+| Objetos de un informe | `report{objectsCount}` | `report{objects{edges{node{...}}}}` (y el `node` es una unión: exige `... on StixCoreObject` / `BasicObject`) |
+
+Ejemplo verificado:
+
+```bash
+q '{indicator(id:"<ID>"){pattern confidence created_at}}'
+q '{report(id:"<ID>"){name created_at}}'
+```
 
 ### Los indicadores con confianza 85
 
@@ -206,7 +225,7 @@ Reglas para que tu agente sea un buen ciudadano del grafo:
 | `SICDA_UMBRAL_ABUSE` | validador | `75` | % mínimo de AbuseIPDB para validar |
 | `SICDA_LLM` | ciclo | `gemini` | `gemini` o `ollama` |
 | `SICDA_MODELO` | ciclo | `gemini-2.5-flash-lite` | Modelo de Google |
-| `SICDA_OLLAMA_MODELO` | ciclo | `qwen2.5:3b` | Modelo local de Ollama |
+| `SICDA_OLLAMA_MODELO` | ciclo | el más chico instalado | Modelo local de Ollama; si no se define, se autodetecta vía `/api/tags` y elige el de menor cantidad de parámetros |
 | `OLLAMA_URL` | ciclo | `http://localhost:11434` | Endpoint de Ollama |
 | `SICDA_LOG` | ciclo | `siem_bulk_alerts.log` | Log de entrada |
 | `SICDA_LOTE` | ciclo | `15` | Registros por corrida |

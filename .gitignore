@@ -21,6 +21,10 @@ sicda/*.log
 siem_bulk_alerts.log
 *.log
 
+# Trazabilidad de los logs de ejercicio que genera generar_eventos_reales.py
+siem_*_fuentes.json
+sicda/siem_*_fuentes.json
+
 # Python
 __pycache__/
 *.py[cod]

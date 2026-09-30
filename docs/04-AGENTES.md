@@ -185,7 +185,7 @@ con la confianza que sugiera el modelo, lo enlaza a la organización y emite el 
 | `SICDA_DESDE` | `1` | Desde qué registro (1-based), para retomar |
 | `SICDA_LLM` | `gemini` | `gemini` u `ollama` |
 | `SICDA_MODELO` | `gemini-2.5-flash-lite` | Modelo de Google |
-| `SICDA_OLLAMA_MODELO` | `qwen2.5:3b` | Modelo local |
+| `SICDA_OLLAMA_MODELO` | el más chico instalado | Modelo local. Si no lo definís, el script lo detecta solo consultando `/api/tags` de Ollama y elige **el más chico** (es el que demora menos con poca RAM) |
 | `OLLAMA_URL` | `http://localhost:11434` | Endpoint de Ollama |
 | `SICDA_DELAY` | `7` con Gemini, `0` con Ollama | Pausa entre consultas (cuota) |
 
@@ -208,6 +208,17 @@ SICDA_DESDE=16 SICDA_LOTE=15 ../.venv/bin/python ciclo_sicda_completo.py
 
 El LLM devuelve un JSON validado por esquema Pydantic (`AnalisisCognitivoSIEM`): `ip_maliciosa`,
 `tipo_ataque`, `confianza_sugerida` (10–50), `fundamentacion_ia`.
+
+> **Rendimiento con IA local** (medido el 30/09/2026 en esta máquina, 3 casos completos):
+>
+> | Modelo | RAM que deja libre | Tiempo por log |
+> |---|---|---|
+> | `qwen2.5:3b` | ~6,5 GB | **16–23 s** ✅ |
+> | `qwen2.5:7b-instruct-q4_k_m` | ~2,9 GB (va a swap) | **160 s** ⚠️ |
+>
+> El script elige solo el modelo más chico que tengas descargado, así que con el 3B instalado el ciclo
+> de 15 casos baja de ~40 minutos a **~5 minutos**. El 3B clasifica bien los ataques; el 7B redacta
+> fundamentaciones más largas y barrocas, useful si hay que justificarse ante un oficial.
 
 **Si no tenés `siem_bulk_alerts.log`**, generá uno con IoC reales de fuentes públicas:
 

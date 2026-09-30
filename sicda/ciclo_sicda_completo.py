@@ -19,7 +19,36 @@ token_analista = token("analista")
 
 LLM = os.environ.get("SICDA_LLM", "gemini").lower()          # gemini | ollama
 OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
-OLLAMA_MODELO = os.environ.get("SICDA_OLLAMA_MODELO", "qwen2.5:3b")
+
+
+def _modelo_ollama():
+    """SICDA_OLLAMA_MODELO si está definida; si no, el modelo más chico que tenga Ollama
+    instalado (estos scripts corren en equipos de escritorio con poca RAM, así que el
+    más chico es el que demora menos). Así funciona en cualquier máquina sin editar nada."""
+    modelo = os.environ.get("SICDA_OLLAMA_MODELO", "").strip()
+    if modelo:
+        return modelo
+    try:
+        import re
+        import requests
+
+        r = requests.get(f"{OLLAMA_URL}/api/tags", timeout=10)
+        r.raise_for_status()
+        nombres = [m["name"] for m in r.json().get("models", [])]
+        if not nombres:
+            print("[!] Ollama no tiene ningún modelo descargado (ollama pull qwen2.5:3b)")
+
+        def _params_b(nombre):
+            m = re.search(r"(\d+(?:[.,]\d+)?)\s*b", nombre)
+            return float(m.group(1).replace(",", ".")) if m else 999.0
+
+        return min(nombres, key=_params_b) if nombres else "qwen2.5:3b"
+    except Exception as e:
+        print(f"[!] No pude listar los modelos de Ollama en {OLLAMA_URL}: {e}")
+        return "qwen2.5:3b"
+
+
+OLLAMA_MODELO = _modelo_ollama()
 print(f"[*] Motor de IA: {LLM}" + (f" ({OLLAMA_MODELO}, local)" if LLM == "ollama" else ""))
 
 try:
