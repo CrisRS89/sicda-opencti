@@ -52,6 +52,13 @@ No es un script que escribe en una base de datos: es un ciclo trazable y defendi
 
 Detalle conceptual: [`docs/00-CONCEPTOS.md`](docs/00-CONCEPTOS.md).
 
+<p align="center">
+  <img src="docs/img/01-cuadro-de-mando.jpg" alt="Cuadro de mando de OpenCTI" width="900">
+</p>
+
+<p align="center"><sub>Cuadro de mando de una instalación real: 15.604 indicadores de los feeds públicos y los
+informes generados por el ciclo SICDA. Más capturas en <a href="docs/README.md#5-capturas-de-pantalla">docs/README.md §5</a>.</sub></p>
+
 ---
 
 ## 2. Qué hace, paso a paso
@@ -71,6 +78,13 @@ Detalle conceptual: [`docs/00-CONCEPTOS.md`](docs/00-CONCEPTOS.md).
 
 Lo que **no** hace: no aplica reglas de firewall reales, no se conecta solo a un SIEM real (la conexión a
 QRadar/TheHive está emulada en `sicda/sicda_ecosistema_real.py`) y no expone OpenCTI a Internet.
+
+<p align="center">
+  <img src="docs/img/02-informe-sicda.jpg" alt="Informe STIX 2.1 generado por el ciclo SICDA" width="900">
+</p>
+
+<p align="center"><sub>Informe STIX 2.1 emitido por el Agente Analista: clasificación de la amenaza, el IoC
+extraído del log y la fundamentación redactada por la IA local (Ollama).</sub></p>
 
 ---
 
@@ -139,6 +153,13 @@ flowchart TB
 
 Detalle completo (volúmenes, red, ciclo de vida, diagrama de secuencia): [`docs/01-ARQUITECTURA.md`](docs/01-ARQUITECTURA.md).
 
+<p align="center">
+  <img src="docs/img/03-grafo-conocimiento.jpg" alt="Grafo de conocimiento de un informe" width="900">
+</p>
+
+<p align="center"><sub>El grafo de conocimiento: un informe, sus indicadores y la organización afectada,
+unidos por relaciones STIX reales.</sub></p>
+
 ### 3.4 Volúmenes de datos
 
 | Volumen Docker | Contenido | ¿Se puede perder? |
@@ -162,6 +183,15 @@ Para respaldar todo: `bash sicda/backup_sicda.sh`.
 | 4 | **Respondedor** | `sicda/agente_respondedor.py` | Traduce IoC validados a contramedida de perímetro | Regla de bloqueo (**simulada**) |
 
 Detalle de cada agente, entradas/salidas y parámetros: [`docs/04-AGENTES.md`](docs/04-AGENTES.md).
+
+<p align="center">
+  <img src="docs/img/04-indicador-stix.jpg" alt="Ficha de indicador STIX" width="620">
+  &nbsp;&nbsp;
+  <img src="docs/img/05-lista-informes.jpg" alt="Lista de informes del ciclo" width="620">
+</p>
+
+<p align="center"><sub>Izquierda: ficha del indicador creado por el Explorador, con su historial de cambios.
+Derecha: informes del ciclo, cada uno firmado por el Agente Analista.</sub></p>
 
 ---
 
