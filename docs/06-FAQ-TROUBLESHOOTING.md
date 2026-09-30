@@ -247,7 +247,7 @@ Sí, pero el grafo sólo tendrá lo que generen los agentes. Los feeds son los q
 inteligencia real.
 
 **¿Por qué el Respondedor no bloquea nada?**
-Porque hoy es una **simulación** a propósito (ver [`04-AGENTES.md` §4](04-AGENTES.md#4-respondedor--agente_respondedorpy)).
+Porque hoy es una **simulación** a propósito (ver [`04-AGENTES.md`, sección 4](04-AGENTES.md)).
 Migrar de scripts a `sicda/respondedor.py` con llamadas reales al firewall es el siguiente paso del
 proyecto.
 

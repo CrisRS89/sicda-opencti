@@ -112,7 +112,7 @@ Qué hace, en orden:
    Si `.env` ya existe **no lo toca**.
 4. `docker compose up -d` y espera hasta 12 minutos a que `opencti` esté *healthy*.
 5. Aplica el reinicio de workaround de los conectores con cuenta de servicio automática
-   (`connector-mitre`, `connector-opencti`) — ver [FAQ](06-FAQ-TROUBLESHOOTING.md#el-conector-mitre-no-carga-nada).
+   (`connector-mitre`, `connector-opencti`) — ver [FAQ](06-FAQ-TROUBLESHOOTING.md#el-conector-mitre-no-carga-nada-0-attack-patterns).
 6. Crea `.venv` e instala `sicda/requirements.txt` (`pycti`, `google-genai`, `pydantic`, `requests`, `fpdf2`).
 7. Corre `sicda/bootstrap_agentes.py`: **crea los 4 agentes, emite sus tokens** en `sicda/.env.sicda` e
    importa el bundle de organizaciones SICDA.
