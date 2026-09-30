@@ -3,7 +3,8 @@
 Índice de la documentación. Para arrancar rápido, mirá el
 [`README.md` de la raíz](../README.md); para instalar, andá a
 [`02-INSTALACION-LINUX.md`](02-INSTALACION-LINUX.md) o
-[`03-INSTALACION-WINDOWS.md`](03-INSTALACION-WINDOWS.md).
+[`03-INSTALACION-WINDOWS.md`](03-INSTALACION-WINDOWS.md). Para correr el ciclo sin API keys, está
+[`../instalar_ia_local.sh`](../instalar_ia_local.sh) (instala Ollama y el modelo, sin sudo).
 
 | # | Documento | Para qué lo leés |
 |---|---|---|

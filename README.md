@@ -237,7 +237,7 @@ El script verifica prerrequisitos, ajusta `vm.max_map_count`, genera los secreto
 espera a que OpenCTI esté *healthy*, crea el venv de Python, **crea los 4 agentes con sus tokens** e
 importa las organizaciones SICDA. Al terminar imprime la URL y las credenciales.
 
-Opciones: `./instalar.sh --puerto 8082 --feeds --sin-agentes --recalcular-secretos`
+Opciones: `./instalar.sh --puerto 8082 --feeds --sin-agentes --recalcular-secretos --con-ia-local`
 
 ### Windows (PowerShell, con Docker Desktop + WSL2)
 
@@ -248,6 +248,34 @@ cd sicda-opencti
 ```
 
 Mismo comportamiento. Opciones: `.\instalar.ps1 -Puerto 8082 -Feeds -SinAgentes`
+
+### La IA local (para correr el ciclo sin API keys)
+
+El ciclo SICDA puede clasificar los ataques con un **modelo local de Ollama** en vez de Gemini. Para que
+no dependa de ninguna API key ni de internet en tiempo de ejecución:
+
+```bash
+./instalar.sh --con-ia-local          # instala la plataforma + Ollama + el modelo
+# o, si la plataforma ya está andando:
+./instalar_ia_local.sh
+```
+
+`instalar_ia_local.sh` es idempotente y **no pide sudo**: si Ollama ya está en el equipo (del sistema,
+de snap, de brew o en `~/Aplicaciones`) lo reutiliza tal cual; si no está, descarga el binario oficial,
+**verifica el SHA-256 contra el digest que publica GitHub**, crea un servicio de `systemd --user` y baja
+`qwen2.5:3b` (1,9 GB). Los modelos quedan junto a la instalación, no en `~/.ollama`.
+
+Después, el ciclo corre sin ninguna API key:
+
+```bash
+cd sicda
+SICDA_LLM=ollama ../.venv/bin/python ciclo_sicda_completo.py
+```
+
+El script elige solo el modelo más chico que tengas descargado (medido: 3B ≈ 20 s por log, 7B ≈ 160 s
+porque va a swap). Para forzar uno: `SICDA_OLLAMA_MODELO=qwen2.5:7b-instruct-q4_k_m`.
+
+Opciones: `--modelo NOMBRE`, `--prefijo RUTA`, `--version vX.Y.Z`, `--sin-modelo`, `--reinstalar`.
 
 ### Instalación manual
 
@@ -300,6 +328,7 @@ Lista completa de comprobaciones y qué hacer si algo falla: [`docs/07-VERIFICAC
 sicda-opencti/
 ├── README.md                    ← este archivo
 ├── instalar.sh                  ← instalación automática en Linux
+├── instalar_ia_local.sh         ← instala Ollama + el modelo para el ciclo (sin sudo)
 ├── instalar.ps1                 ← instalación automática en Windows
 ├── docker-compose.yml           ← stack principal (16 servicios)
 ├── .env.sample                  ← plantilla de configuración SIN secretos

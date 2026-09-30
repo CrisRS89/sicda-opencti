@@ -3,6 +3,7 @@
 # Idempotente: se puede volver a correr sin romper la instalación existente.
 #
 #   ./instalar.sh [--puerto N] [--feeds] [--sin-agentes] [--recalcular-secretos] [--sin-sysctl]
+#                 [--con-ia-local] [--modelo-ia NOMBRE] [--sin-modelo-ia]
 #
 set -euo pipefail
 
@@ -14,6 +15,9 @@ FEEDS=0
 AGENTES=1
 RECALC=0
 HACER_SYSCTL=1
+IA_LOCAL=0
+MODELO_IA="qwen2.5:3b"
+SIN_MODELO_IA=0
 VERSION_PLATAFORMA="7.260928.1"
 LIMITE_MAP="262144"
 
@@ -33,25 +37,33 @@ Uso: ./instalar.sh [opciones]
   --recalcular-secretos  Regenera el .env desde cero. BORRA la clave de cifrado:
                          no usarlo si ya hay datos en el grafo.
   --sin-sysctl           No ajusta vm.max_map_count (Elasticsearch puede no arrancar)
+  --con-ia-local         Instala Ollama y el modelo para que el ciclo corra sin
+                         API keys (SICDA_LLM=ollama). Son ~1,4 GB + el modelo.
+  --modelo-ia NOMBRE     Modelo local a descargar (default: qwen2.5:3b)
+  --sin-modelo-ia        Con --con-ia-local, instala Ollama pero no baja el modelo
   -h, --help             Esta ayuda
 EOF
 }
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
-    --puerto) PUERTO="${2:-}"; shift 2 ;;
+    --puerto) [[ -z "${2:-}" ]] && { error "--puerto necesita un número"; exit 1; }; PUERTO="$2"; shift 2 ;;
     --puerto=*) PUERTO="${1#*=}"; shift ;;
     --feeds) FEEDS=1; shift ;;
     --sin-agentes) AGENTES=0; shift ;;
     --recalcular-secretos) RECALC=1; shift ;;
     --sin-sysctl) HACER_SYSCTL=0; shift ;;
+    --con-ia-local) IA_LOCAL=1; shift ;;
+    --modelo-ia) [[ -z "${2:-}" ]] && { error "--modelo-ia necesita un nombre de modelo"; exit 1; }; MODELO_IA="$2"; IA_LOCAL=1; shift 2 ;;
+    --modelo-ia=*) MODELO_IA="${1#*=}"; IA_LOCAL=1; shift ;;
+    --sin-modelo-ia) SIN_MODELO_IA=1; IA_LOCAL=1; shift ;;
     -h|--help) uso; exit 0 ;;
     *) error "Opción desconocida: $1"; uso; exit 1 ;;
   esac
 done
 
 # ---------------------------------------------------------------- 0. prerrequisitos
-titulo "0/8  Verificando prerrequisitos"
+titulo "0/9  Verificando prerrequisitos"
 
 comando() { command -v "$1" >/dev/null 2>&1; }
 FALTAN=0
@@ -101,7 +113,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 1. sysctl
-titulo "1/8  Límite de memoria virtual de Elasticsearch"
+titulo "1/9  Límite de memoria virtual de Elasticsearch"
 ACTUAL=$(cat /proc/sys/vm/max_map_count 2>/dev/null || echo 0)
 if [[ "$ACTUAL" -ge "$LIMITE_MAP" ]]; then
   ok "vm.max_map_count = $ACTUAL (ya está bien)"
@@ -124,7 +136,7 @@ else
 fi
 
 # ---------------------------------------------------------------- 2. configuración
-titulo "2/8  Configuración y secretos"
+titulo "2/9  Configuración y secretos"
 
 if [[ ! -f .env.sample ]]; then
   error "No encuentro .env.sample. ¿Estás en la raíz del proyecto?"
@@ -198,12 +210,12 @@ NOMBRE_PROY=$(sed -n 's/^COMPOSE_PROJECT_NAME=//p' .env | tail -1)
 NOMBRE_PROY="${NOMBRE_PROY:-sicda}"
 
 # ---------------------------------------------------------------- 3. stack
-titulo "3/8  Levantando el stack (19 contenedores, 3-6 minutos el primer arranque)"
+titulo "3/9  Levantando el stack (19 contenedores, 3-6 minutos el primer arranque)"
 docker compose up -d
 ok "Contenedores creados"
 
 # ---------------------------------------------------------------- 4. esperar healthy
-titulo "4/8  Esperando que OpenCTI esté healthy"
+titulo "4/9  Esperando que OpenCTI esté healthy"
 CID=$(docker compose ps -q opencti)
 if [[ -z "$CID" ]]; then
   error "El contenedor de opencti no existe. Mirá: docker compose logs opencti"
@@ -227,14 +239,14 @@ for i in $(seq 1 72); do
 done
 
 # ---------------------------------------------------------------- 5. workaround pycti
-titulo "5/8  Reiniciando los conectores con cuenta de servicio automática"
+titulo "5/9  Reiniciando los conectores con cuenta de servicio automática"
 # Workaround del bug de pycti 7.260928.1: al auto-crear la cuenta de servicio, create_token()
 # devuelve token_id/plaintext_token y el helper busca item["name"] -> KeyError 'name'.
 docker compose restart connector-mitre connector-opencti >/dev/null 2>&1 || true
 ok "connector-mitre y connector-opencti reiniciados"
 
 # ---------------------------------------------------------------- 6. python
-titulo "6/8  Entorno de Python"
+titulo "6/9  Entorno de Python"
 if [[ ! -x .venv/bin/python ]]; then
   python3 -m venv .venv
   ok "venv creado en .venv"
@@ -254,7 +266,7 @@ PYCTI=$(.venv/bin/pip show pycti 2>/dev/null | awk '/^Version/ {print $2}')
 
 # ---------------------------------------------------------------- 7. agentes
 if [[ $AGENTES -eq 1 ]]; then
-  titulo "7/8  Creando los 4 agentes e importando las organizaciones SICDA"
+  titulo "7/9  Creando los 4 agentes e importando las organizaciones SICDA"
   if [[ -f sicda/.env.sicda ]]; then
     aviso "Ya existía sicda/.env.sicda: se van a reemitir los tokens"
   fi
@@ -265,18 +277,43 @@ if [[ $AGENTES -eq 1 ]]; then
   chmod 600 sicda/.env.sicda
   ok "Tokens de los agentes en sicda/.env.sicda (permisos 600)"
 else
-  titulo "7/8  Agentes: omitido (--sin-agentes)"
+  titulo "7/9  Agentes: omitido (--sin-agentes)"
   aviso "Cuando quieras: cd sicda && ../.venv/bin/python bootstrap_agentes.py --url http://localhost:$PUERTO_EF --docker-env ../.env --bundle sicda_organizaciones_stix21.json"
 fi
 
 # ---------------------------------------------------------------- 8. feeds
 if [[ $FEEDS -eq 1 ]]; then
-  titulo "8/8  Conectores de CTI real (CISA KEV, ThreatFox, URLhaus)"
+  titulo "8/9  Conectores de CTI real (CISA KEV, ThreatFox, URLhaus)"
   bash sicda/agregar_feeds.sh
   ok "Feeds levantados. En 10-20 minutos el grafo se llena de IoC reales."
 else
-  titulo "8/8  Feeds de CTI: omitido"
+  titulo "8/9  Feeds de CTI: omitido"
   aviso "Para agregarlos: bash sicda/agregar_feeds.sh"
+fi
+
+# ---------------------------------------------------------------- 9. IA local
+IA_LISTA=0
+if [[ $IA_LOCAL -eq 1 ]]; then
+  titulo "9/9  IA local para el ciclo (Ollama + modelo)"
+  if [[ ! -f instalar_ia_local.sh ]]; then
+    error "No encuentro instalar_ia_local.sh en $RAIZ"
+    aviso "Descargalo del repo o instalá Ollama desde https://ollama.com/download"
+  else
+    ARG_IA=(--modelo "$MODELO_IA")
+    [[ $SIN_MODELO_IA -eq 1 ]] && ARG_IA+=(--sin-modelo)
+    # La plataforma ya está andando: si esto falla, no se cae la instalación.
+    if bash instalar_ia_local.sh "${ARG_IA[@]}"; then
+      IA_LISTA=1
+      ok "IA local lista"
+    else
+      error "Falló la instalación de la IA local."
+      aviso "No afecta a OpenCTI: la plataforma quedó instalada y usable."
+      aviso "Reintentá cuando quieras:  ./instalar_ia_local.sh"
+    fi
+  fi
+else
+  titulo "9/9  IA local: omitido"
+  aviso "Para que el ciclo corra sin API keys:  ./instalar.sh --con-ia-local"
 fi
 
 # ---------------------------------------------------------------- resumen
@@ -302,5 +339,25 @@ cat <<EOF
   Verificación   http://localhost:$PUERTO_EF  ->  login  ->  Observations > Indicators (Confidence = 85)
   Documentación  docs/07-VERIFICACION.md
   Problemas      docs/06-FAQ-TROUBLESHOOTING.md
-
 EOF
+
+if [[ $IA_LISTA -eq 1 ]]; then
+cat <<EOF
+
+  IA local lista ($MODELO_IA)
+    El ciclo puede correr SIN API keys, con tu modelo local:
+
+      cd sicda
+      SICDA_LLM=ollama ../.venv/bin/python ciclo_sicda_completo.py
+      cd ..
+
+    El script elige solo el modelo más chico que tengas descargado.
+EOF
+else
+cat <<'EOF'
+
+  IA local        no instalada. Para correr el ciclo sin API keys:
+                  ./instalar_ia_local.sh
+                  (después: cd sicda && SICDA_LLM=ollama ../.venv/bin/python ciclo_sicda_completo.py)
+EOF
+fi

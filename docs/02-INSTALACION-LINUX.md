@@ -101,6 +101,40 @@ git clone https://github.com/CrisRS89/sicda-opencti.git
 cd sicda-opencti
 chmod +x instalar.sh          # por si el clon lo perdió
 ./instalar.sh
+
+### Con IA local (sin API keys)
+
+Si querés que el ciclo de agentes pueda clasificar los ataques con un modelo local en vez de Gemini,
+agregá el flag:
+
+```bash
+./instalar.sh --con-ia-local
+```
+
+Descarga ~1,4 GB de Ollama (con las librerías de GPU), verifica su SHA- contra el digest oficial de
+GitHub, crea un servicio `systemd --user` y baja `qwen2.5:3b` (1,9 GB). **No pide sudo.** Si ya tenés
+Ollama instalado, lo reutiliza sin tocarlo.
+
+Después:
+
+```bash
+cd sicda
+SICDA_LLM=ollama ../.venv/bin/python ciclo_sicda_completo.py
+```
+
+Se puede correr por separado, en cualquier momento, sobre una plataforma ya instalada:
+
+```bash
+./instalar_ia_local.sh                  # idempotente
+./instalar_ia_local.sh --modelo qwen2.5:7b-instruct-q4_k_m
+./instalar_ia_local.sh --sin-modelo     # sólo instala Ollama
+```
+
+**Ojo con la RAM:** el modelo se descarga entero a memoria. Con un 3B necesitás ~6 GB libres para que no
+vaya a swap; con un 7B, ~5 GB. Medido en un equipo de 15 GB: 3B = 16–23 s por log, 7B = 160 s.
+
+**Trampa:** los modelos quedan en `<prefijo>/models`, no en `~/.ollama`. Si hacés `ollama pull` a mano
+sin exportar `OLLAMA_MODELS`, la descarga va a `~/.ollama` y el servicio no la ve nunca.
 ```
 
 Qué hace, en orden:
