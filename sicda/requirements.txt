@@ -1,0 +1,17 @@
+# Dependencias de Python del ciclo SICDA.
+# pycti tiene que coincidir EXACTAMENTE con la versión de la plataforma OpenCTI
+# (ver docker-compose.yml: opencti/platform:7.260928.1).
+pycti==7.260928.1
+
+# SDK de Gemini para el análisis semántico de logs (ciclo_sicda_completo, ingesta_masiva_ia,
+# sicda_ecosistema_real). Opcional: si no se usa GEMINI_API_KEY no hace falta.
+google-genai
+
+# Validación por esquema de la salida del LLM (json estructurado).
+pydantic
+
+# Consultas HTTP a AbuseIPDB y a las fuentes abuse.ch.
+requests
+
+# Exportación de los informes técnicos a PDF (generar_pdf_reportes.py).
+fpdf2

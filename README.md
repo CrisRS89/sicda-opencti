@@ -1,170 +1,384 @@
-# SICDA — Sistema Integrado de Ciberdefensa Activa (OpenCTI)
+# SICDA — Sistema Integrado de Ciberdefensa Activa
 
-Plataforma de cyberinteligencia sobre [OpenCTI](https://www.opencti.io/) 7.260928.1,
-con un ciclo de 4 agentes que extrae indicadores, los valida, emite informes STIX 2.1
-y prepara la contramedida perimetral.
+> Plataforma de **cyberinteligencia (CTI)** construida sobre [OpenCTI](https://www.opencti.io/) que convierte
+> alertas crudas de un SIEM en **indicadores STIX 2.1 validados**, **informes técnicos firmados** y
+> **contramedidas de perímetro**, mediante un ciclo automatizado de 4 agentes.
 
-- **Plataforma:** OpenCTI `7.260928.1` (pythia/OpenCTI, imagenes pinneadas)
-- **UI:** http://localhost:8082
-- **Origen de los scripts:** proyecto compartido con Germán (`sicda/`)
+| | |
+|---|---|
+| **Plataforma** | OpenCTI `7.260928.1` (imágenes pinneadas, sin `latest`) |
+| **Base de conocimiento** | Grafo STIX 2.1 sobre Elasticsearch 8.19 |
+| **Agentes** | 4 cuentas de servicio con token propio (Explorador, Validador, Analista, Respondedor) |
+| **Interfaz web** | `http://localhost:8082` |
+| **Cliente** | Python 3.10+ con `pycti==7.260928.1` |
+| **Despliegue** | Docker Compose — Linux (openSUSE/Ubuntu/Fedora/Debian/Arch) y Windows (Docker Desktop + WSL2) |
 
-## Arquitectura
+---
+
+## Índice
+
+1. [Qué es (en 30 segundos)](#1-qué-es-en-30-segundos)
+2. [Qué hace, paso a paso](#2-qué-hace-paso-a-paso)
+3. [Arquitectura](#3-arquitectura)
+4. [El ciclo de los 4 agentes](#4-el-ciclo-de-los-4-agentes)
+5. [Requisitos](#5-requisitos)
+6. [Instalación en un comando](#6-instalación-en-un-comando)
+7. [Verificar que quedó bien](#7-verificar-que-quedó-bien)
+8. [Estructura del repositorio](#8-estructura-del-repositorio)
+9. [Documentación](#9-documentación)
+10. [Operación diaria](#10-operación-diaria)
+11. [Secretos y seguridad](#11-secretos-y-seguridad)
+12. [Créditos y licencias](#12-créditos-y-licencias)
+
+---
+
+## 1. Qué es (en 30 segundos)
+
+**OpenCTI** es una plataforma open source de cyberinteligencia: guarda la información de amenazas
+(indicadores, malware, campañas, vulnerabilidades, actores) como un **grafo de conocimiento** estándar
+**STIX 2.1**, y la enriquece sola con feeds públicos (MITRE ATT&CK, CISA KEV, ThreatFox, URLhaus…).
+
+**SICDA** es la capa que se apoya sobre esa plataforma: un ciclo de **cuatro agentes**, cada uno con su
+propia identidad, que recorre el mismo camino que un analista humano de un SOC:
 
 ```
-                  ┌──────────────┐
-   logs SIEM ───► │  EXPLORADOR  │ crea Indicator conf. 10-50 + related-to
-                  └──────┬───────┘
-                         ▼
-                  ┌──────────────┐
-                  │  VALIDADOR   │ sube confianza a 85 (AbuseIPDB o simulado)
-                  └──────┬───────┘
-                         ▼
-                  ┌──────────────┐
-                  │  ANALISTA    │ emite Report "Informe Técnico SICDA NN"
-                  └──────┬───────┘
-                         ▼
-                  ┌──────────────┐
-                  │ RESPONDEDOR  │ contramedida de perímetro (simulada)
-                  └──────────────┘
+Logs SIEM  →  EXPLORADOR  →  VALIDADOR  →  ANALISTA  →  RESPONDEDOR
+             (crea IoC)    (enriquece)   (informe)    (bloquea)
 ```
 
-Cada agente es una **cuenta de servicio** propia dentro del grupo `Connectors`, con su
-propio token. La firma de cada uno queda registrada en la pestaña `History` de los objetos.
+Lo importante del diseño: **cada agente es una cuenta de servicio distinta dentro de OpenCTI**, con su propio
+token. Por eso todo lo que hace queda **firmado y auditado** en la pestaña `History` de cada objeto del grafo.
+No es un script que escribe en una base de datos: es un ciclo trazable y defendible.
 
-## Puesta en marcha
+Detalle conceptual: [`docs/00-CONCEPTOS.md`](docs/00-CONCEPTOS.md).
 
-Requisitos: Docker + Compose v2, ~8 GB de RAM libres, Python 3.10+.
+---
 
-```bash
-# 1. Elasticsearch necesita este límite de memoria virtual
-sudo sysctl -w vm.max_map_count=262144        # ya persistido en /etc/sysctl.d/99-opencti.conf
+## 2. Qué hace, paso a paso
 
-# 2. Configuración: copiar la plantilla y generar los secretos
-cp .env.sample .env
-python3 - <<'EOF'
-import uuid, secrets, base64, pathlib
-p = pathlib.Path(".env"); t = p.read_text()
-t = t.replace("OPENCTI_ADMIN_TOKEN=CambiMe_UUIDv4", f"OPENCTI_ADMIN_TOKEN={uuid.uuid4()}")
-t = t.replace("OPENCTI_ENCRYPTION_KEY=CambiMe_Base64Key",
-              "OPENCTI_ENCRYPTION_KEY=" + base64.b64encode(secrets.token_bytes(32)).decode())
-t = t.replace("OPENCTI_HEALTHCHECK_ACCESS_KEY=cambiame", f"OPENCTI_HEALTHCHECK_ACCESS_KEY={secrets.token_hex(16)}")
-for k in ("CONNECTOR_URLHAUS_ID", "CONNECTOR_THREATFOX_ID", "CONNECTOR_CISA_KEV_ID"):
-    t = t.replace(f"{k}=CambiMe_UUIDv4", f"{k}={uuid.uuid4()}")
-p.write_text(t)
-EOF
-chmod 600 .env
+1. **Ingesta.** El Explorador lee la alerta (IP, hash, dominio, URL) y crea un objeto `Indicator` STIX 2.1
+   con **confianza inicial baja (10–50)**: "esto es sospechoso, todavía no lo verifiqué".
+2. **Correlación.** Enlaza ese indicador con la organización afectada mediante la relación STIX `related-to`.
+3. **Validación.** El Validador consulta **AbuseIPDB** (o simula, si no hay API key) y, si la reputación supera
+   el umbral, **eleva la confianza a 85**: "esto es un IoC confirmado".
+4. **Reporte.** El Analista reúne los indicadores con confianza 85 y emite un objeto `Report` STIX 2.1
+   (`threat-report`) con los IoC y la organización affected dentro, listo para auditoría o para exportar.
+5. **Respuesta.** El Respondedor toma los IoC validados y prepara la contramedida perimetral
+   (`iptables -A INPUT -s <IP> -j DROP`). **Hoy es simulación**: imprime la regla, no la aplica.
+6. **Ingesta masiva con IA.** `ciclo_sicda_completo.py` procesa un log SIEM por registro con un LLM
+   (Gemini o un modelo local de Ollama) para extraer la IP, clasificar el ataque y redactar la fundamentación,
+   y deja el resultado inyectado en el grafo.
 
-# 3. Levantar
-docker compose up -d
-docker compose ps          # esperar a que opencti esté (healthy)
+Lo que **no** hace: no aplica reglas de firewall reales, no se conecta solo a un SIEM real (la conexión a
+QRadar/TheHive está emulada en `sicda/sicda_ecosistema_real.py`) y no expone OpenCTI a Internet.
 
-# 4. Dependencias Python
-python3 -m venv .venv
-.venv/bin/pip install "pycti==7.260928.1" google-genai
+---
 
-# 5. Crear los 4 agentes + importar las organizaciones SICDA
-cd sicda
-../.venv/bin/python bootstrap_agentes.py --url http://localhost:8082 \
-    --docker-env ../.env --bundle sicda_organizaciones_stix21.json
-cd ..
+## 3. Arquitectura
 
-# 6. Feeds CTI reales (URLhaus, ThreatFox, CISA KEV)
-bash sicda/agregar_feeds.sh
+### 3.1 Diagrama general
+
+```mermaid
+flowchart TB
+    subgraph HOST["Escritorio Linux / Windows"]
+        subgraph DOCKER["Docker"]
+            ES[("Elasticsearch 8.19<br/>grafo STIX 2.1")]
+            RD[("Redis 8.10<br/>caché y pub/sub")]
+            RMQ[["RabbitMQ 4.3<br/>cola de trabajos"]]
+            S3[["Silo / MinIO<br/>archivos y artefactos"]]
+            WEB{{"OpenCTI 7.260928.1<br/>API GraphQL + UI web"}}
+            WRK["worker<br/>procesa la cola"]
+            CONN["conectores<br/>MITRE · KEV · ThreatFox · URLhaus<br/>export/import STIX, CSV, TXT, PDF"]
+            ES & RD & RMQ & S3 & WEB & WRK & CONN
+        end
+        PY["Agentes SICDA (Python + pycti)<br/>Explorador · Validador · Analista · Respondedor"]
+        ABUSE["AbuseIPDB API<br/>reputación de IPs"]
+        LLM["LLM: Gemini u Ollama local<br/>análisis semántico de logs"]
+    end
+    NAV["Navegador → http://localhost:8082"]
+    SIEM["Logs SIEM<br/>(archivo .log)"]
+
+    NAV --> WEB
+    SIEM --> PY
+    PY -->|"GraphQL + token por agente"| WEB
+    WEB --> ES
+    WEB --> RD
+    WEB --> S3
+    WRK <--> RMQ
+    CONN -->|"STIX 2.1 / CSV"| WEB
+    PY --> ABUSE
+    PY --> LLM
 ```
 
-Acceso: `admin@sicda.local` con la contraseña de `OPENCTI_ADMIN_PASSWORD` en tu `.env`.
+### 3.2 Qué pieza es cada cosa
 
-## Correr los agentes
+| Componente | Imagen | Función | Puertos |
+|---|---|---|---|
+| OpenCTI | `opencti/platform:7.260928.1` | API GraphQL, UI web, reglas de correlación, motor de reportes | `127.0.0.1:8082 → 8080` |
+| worker | `opencti/worker:7.260928.1` | Consume la cola de RabbitMQ: ingesta, connectors, tareas | — |
+| Elasticsearch | `elasticsearch:8.19.21` | Guarda el grafo de conocimiento (el " cerebro") | interno `9200` |
+| Redis | `redis:8.10.1` | Caché, pub/sub, sesiones de trabajo | interno `6379` |
+| RabbitMQ | `rabbitmq:4.3-management` | Cola de trabajos asíncronos | interno `5672`, mgmt `15672` |
+| Silo (MinIO) | `pgsty/silo:latest` | Almacenamiento de archivos y artefactos (S3) | interno `9000` |
+| Conectores internos | `opencti/connector-*` | Exportar/importar STIX, CSV, TXT, PDF, YARA, documentos | — |
+| Conectores CTI | `connector-mitre`, `connector-opencti`, `connector-cisa-kev`, `connector-threatfox`, `connector-urlhaus` | Traen inteligencia real al grafo | — |
 
-Siempre desde `sicda/` con el venv, que es donde `sicda_config.py` encuentra `.env.sicda`:
+**16 servicios** en el compose principal + **3 conectores de feeds** en `sicda/docker-compose.feeds.yml`.
 
-```bash
-cd sicda
-../.venv/bin/python agente_explorador.py    # Indicator conf. 30
-../.venv/bin/python agente_validador.py     # sube a 85
-../.venv/bin/python agente_analista.py      # Report STIX 2.1
-../.venv/bin/python agente_respondedor.py   # regla de bloqueo (simulada)
-```
+### 3.3 Conexiones y flujo de datos
 
-El ciclo completo con IA (lee `siem_bulk_alerts.log`, usa Gemini u Ollama):
+- **Navegador → OpenCTI** por `http://localhost:8082`. Está publicado **solo en la loopback**
+  (`127.0.0.1:${OPENCTI_PORT}`): nadie de la red local entra a la plataforma sin cambiar el compose.
+  Para exponerla, cambiá la línea de `ports:` a `"${OPENCTI_PORT}:8080"` y poné HTTPS adelante.
+- **Agentes → OpenCTI** por la API GraphQL (`POST /graphql`) con `Authorization: Bearer <token>`.
+  Cada agente tiene **su propio token** y por lo tanto su propia firma en el grafo.
+- **OpenCTI ↔ Elasticsearch** es el vínculo crítico: sin ES no hay grafo, y sin `vm.max_map_count`
+  suficiente el ES no arranca.
+- **Conectores → OpenCTI** empujan objetos STIX; el `worker` es quien los escribe en ES.
+- **Agentes → internet** solo a dos servicios opcionales: `api.abuseipdb.com` y el LLM elegido.
 
-```bash
-SICDA_LLM=gemini ../.venv/bin/python ciclo_sicda_completo.py
-# Si te quedás sin cuota:  SICDA_DESDE=16 SICDA_LOTE=15 ../.venv/bin/python ciclo_sicda_completo.py
-```
+Detalle completo (volúmenes, red, ciclo de vida, diagrama de secuencia): [`docs/01-ARQUITECTURA.md`](docs/01-ARQUITECTURA.md).
 
-Variables para `ciclo_sicda_completo.py`: `SICDA_LOG`, `SICDA_LOTE`, `SICDA_DESDE`,
-`SICDA_LLM` (`gemini`|`ollama`), `SICDA_MODELO`, `SICDA_DELAY`, `SICDA_OLLAMA_MODELO`.
+### 3.4 Volúmenes de datos
 
-## Claves de API (opcionales)
-
-En `sicda/.env.sicda` (permisos 600, **nunca commitear**):
-
-| Variable | Para qué | Sin ella |
+| Volumen Docker | Contenido | ¿Se puede perder? |
 |---|---|---|
-| `ABUSEIPDB_API_KEY` | El Validador consulta el score real en AbuseIPDB | Modo `SIMULADO`: valida todo a 85 |
-| `GEMINI_API_KEY` | Análisis semántico de logs en `ciclo_sicda_completo.py` | Usar `SICDA_LLM=ollama` (local) |
+| `sicda_esdata` | Grafo de conocimiento de Elasticsearch | **No** — es el proyecto |
+| `sicda_s3data` | Archivos, documentos y reportes en el silo | **No** |
+| `sicda_redisdata` | Caché de la plataforma | Sí (se regenera) |
+| `sicda_amqpdata` | Cola RabbitMQ | Sí (se regenera) |
 
-## Verificar que todo quedó bien
+Para respaldar todo: `bash sicda/backup_sicda.sh`.
+
+---
+
+## 4. El ciclo de los 4 agentes
+
+| # | Agente | Script | Qué hace | Resultado en el grafo |
+|---|---|---|---|---|
+| 1 | **Explorador** | `sicda/agente_explorador.py` | Crea el `Indicator` STIX desde la telemetría y lo correlaciona con la organización | `Indicator` conf. **30** + relación `related-to` |
+| 2 | **Validador** | `sicda/agente_validador.py` | Consulta AbuseIPDB y decide si el IoC es real | Sube la confianza a **85** o lo deja en observación |
+| 3 | **Analista** | `sicda/agente_analista.py` | Compila el informe formal | `Report` STIX 2.1 con los IoC y la organización |
+| 4 | **Respondedor** | `sicda/agente_respondedor.py` | Traduce IoC validados a contramedida de perímetro | Regla de bloqueo (**simulada**) |
+
+Detalle de cada agente, entradas/salidas y parámetros: [`docs/04-AGENTES.md`](docs/04-AGENTES.md).
+
+---
+
+## 5. Requisitos
+
+**Mínimo para que funcione**
+
+| Recurso | Mínimo | Recomendado |
+|---|---|---|
+| RAM libre | 8 GB | 12–16 GB (el compose oficial pide 12 GB solo en ES + Node) |
+| Disco | 30 GB | 60 GB (imágenes Docker + grafo en crecimiento) |
+| CPU | 4 núcleos | 6+ núcleos |
+| SO | Linux con Docker Engine 24+, o Windows 10/11 con Docker Desktop (WSL2) | — |
+| Tools | Docker + Compose v2, Python 3.10–3.13, `curl`, ~4 GB para imágenes | — |
+
+**Detalles por sistema**
+
+- **Linux** — Elasticsearch exige `vm.max_map_count=262144`:
+  ```bash
+  sudo sysctl -w vm.max_map_count=262144
+  echo 'vm.max_map_count=262144' | sudo tee /etc/sysctl.d/99-opencti.conf
+  ```
+- **Windows** — nada de `sysctl`: en Docker Desktop → *Settings → Resources → Memory* asigná **8 GB o más**
+  y usá el backend **WSL2**. Corré el compose **desde la terminal de WSL2**, no desde PowerShell.
+- **Sin Docker** — no hay modo alternativo: OpenCTI requiere su stack de 5 servicios.
+
+Guía completa: [`docs/02-INSTALACION-LINUX.md`](docs/02-INSTALACION-LINUX.md) ·
+[`docs/03-INSTALACION-WINDOWS.md`](docs/03-INSTALACION-WINDOWS.md)
+
+---
+
+## 6. Instalación en un comando
+
+### Linux (openSUSE, Ubuntu, Debian, Fedora, Arch)
+
+```bash
+git clone https://github.com/CrisRS89/sicda-opencti.git
+cd sicda-opencti
+./instalar.sh
+```
+
+El script verifica prerrequisitos, ajusta `vm.max_map_count`, genera los secretos, levanta el stack,
+espera a que OpenCTI esté *healthy*, crea el venv de Python, **crea los 4 agentes con sus tokens** e
+importa las organizaciones SICDA. Al terminar imprime la URL y las credenciales.
+
+Opciones: `./instalar.sh --puerto 8082 --feeds --sin-agentes --recalcular-secretos`
+
+### Windows (PowerShell, con Docker Desktop + WSL2)
+
+```powershell
+git clone https://github.com/CrisRS89/sicda-opencti.git
+cd sicda-opencti
+.\instalar.ps1
+```
+
+Mismo comportamiento. Opciones: `.\instalar.ps1 -Puerto 8082 -Feeds -SinAgentes`
+
+### Instalación manual
+
+Si preferís hacerlo paso a paso (o necesitás entender cada paso), está todo documentado en
+[`docs/02-INSTALACION-LINUX.md`](docs/02-INSTALACION-LINUX.md) y
+[`docs/03-INSTALACION-WINDOWS.md`](docs/03-INSTALACION-WINDOWS.md).
+
+### Acceso
+
+- **URL**: `http://localhost:8082`
+- **Usuario**: `admin@sicda.local`
+- **Contraseña**: la que generó `instalar.sh`/`.env` → `OPENCTI_ADMIN_PASSWORD` en el archivo `.env`
+  (si no la cambiaste, el valor por defecto es `cambiame`).
+
+---
+
+## 7. Verificar que quedó bien
+
+```bash
+# 1. Estado de los contenedores
+docker compose ps
+
+# 2. La plataforma responde
+curl -s -o /dev/null -w "%{http_code}\n" http://localhost:8082/health
+
+# 3. Correr el ciclo completo de los 4 agentes
+cd sicda
+../.venv/bin/python agente_explorador.py
+../.venv/bin/python agente_validador.py
+../.venv/bin/python agente_analista.py
+../.venv/bin/python agente_respondedor.py
+```
+
+En la UI web (http://localhost:8082) verificá:
 
 1. **Entities → Organizations** → `Dirección de Ciberdefensa del Ejército Argentino` → pestaña
-   `Knowledge`: tienen que colgar los indicadores y los reportes.
-2. **Observations → Indicators** → filtrar por `Confidence = 85` y por autor.
-3. **Analyses → Reports** → el "Informe Técnico" con el indicador dentro.
-4. Ficha de un indicador → **History**: se ve el cambio 30 → 85 con la firma del Validador.
+   **Knowledge**: colgan los indicadores y los reportes.
+2. **Observations → Indicators** → filtrá por `Confidence = 85`.
+3. **Analyses → Reports** → el `Informe Técnico de Ciberdefensa: Operación Vigilancia Terrestre`.
+4. Ficha de un indicador → **History**: se ve el cambio `30 → 85` con la firma del Validador.
+5. **Data → Ingestion → Connectors**: los feeds con su **última ejecución** en verde.
 
-## Mantenimiento
+Lista completa de comprobaciones y qué hacer si algo falla: [`docs/07-VERIFICACION.md`](docs/07-VERIFICACION.md).
 
-```bash
-docker compose ps                       # estado
-docker compose logs -f opencti          # log de la plataforma
-docker compose restart                  # reiniciar
-docker compose down                     # parar (conserva datos)
-bash sicda/reset_sicda.sh .             # BORRA todos los volúmenes (pide confirmación)
+---
+
+## 8. Estructura del repositorio
+
+```
+sicda-opencti/
+├── README.md                    ← este archivo
+├── instalar.sh                  ← instalación automática en Linux
+├── instalar.ps1                 ← instalación automática en Windows
+├── docker-compose.yml           ← stack principal (16 servicios)
+├── .env.sample                  ← plantilla de configuración SIN secretos
+├── rabbitmq.conf                ← configuración de RabbitMQ
+├── docs/                        ← documentación completa
+│   ├── 00-CONCEPTOS.md
+│   ├── 01-ARQUITECTURA.md
+│   ├── 02-INSTALACION-LINUX.md
+│   ├── 03-INSTALACION-WINDOWS.md
+│   ├── 04-AGENTES.md
+│   ├── 05-OPERACION.md
+│   ├── 06-FAQ-TROUBLESHOOTING.md
+│   ├── 07-VERIFICACION.md
+│   ├── 08-API-Y-TOKENS.md
+│   ├── Guía de la interfaz de OpenCTI — SICDA.pdf
+│   └── Restauración del backup SICDA.pdf
+└── sicda/                       ← los agentes y las herramientas del ciclo
+    ├── README.md
+    ├── agente_explorador.py     ← fase 1
+    ├── agente_validador.py      ← fase 2
+    ├── agente_analista.py       ← fase 3
+    ├── agente_respondedor.py    ← fase 4
+    ├── ciclo_sicda_completo.py  ← ciclo masivo con LLM
+    ├── ingesta_masiva_ia.py    ← ingesta masiva regulada (anti-429)
+    ├── sicda_ecosistema_real.py ← emulación QRadar + TheHive + OSINT
+    ├── generar_eventos_reales.py← genera un log SIEM con IoC reales
+    ├── generar_pdf_reportes.py  ← exporta los informes a PDF
+    ├── diagnostico_vocabulario.py ← repara el índice de vocabulario
+    ├── bootstrap_agentes.py     ← crea las 4 cuentas de servicio y sus tokens
+    ├── sicda_config.py          ← credenciales fuera del código
+    ├── sicda_organizaciones_stix21.json ← bundle STIX de organizaciones
+    ├── docker-compose.feeds.yml ← 3 conectores de CTI real
+    ├── agregar_feeds.sh         ← los levanta
+    ├── backup_sicda.sh          ← respaldo completo
+    ├── restaurar_sicda.sh       ← restauración en otra PC
+    └── reset_sicda.sh           ← reset total (borra volúmenes)
 ```
 
-**Backups** — `sicda/backup_sicda.sh` detiene el stack, exporta los volúmenes y arma un `.tar`
-más un `.env.SECRETO` con las credenciales. El `.tar` y su `.sha256` se comparten por un canal;
-**el `.env.SECRETO` va por otro canal cifrado, nunca junto al `.tar`**.
+---
 
-**Restaurar en otra PC** — pedirle a Germán `sicda_backup_<FECHA>.tar`, el `.tar.sha256` y el
-`.env.SECRETO`, y correr `sicda/restaurar_sicda.sh <ruta/al/.env.SECRETO>`. Después:
-`python3 sicda/bootstrap_agentes.py --docker-env .env` para emitir tokens nuevos.
+## 9. Documentación
 
-## Notas de esta instalación
-
-El `docker-compose.yml` es el oficial de
-[OpenCTI-Platform/docker](https://github.com/OpenCTI-Platform/docker) con estos cambios, todos
-por las restricciones de esta máquina (15 GB de RAM, NextCloud en el 8080):
-
-| Cambio | Motivo |
+| Documento | Qué contiene |
 |---|---|
-| Imágenes pinneadas a `7.260928.1` (el oficial usa `:latest`) | Reproducibilidad |
-| `NODE_OPTIONS` 8096 → 2048, `ELASTIC_MEMORY_SIZE` 4G → 2G | El oficial pide 12 GB solo en esos dos |
-| `worker` replicas 3 → 1 | RAM |
-| Fuera `xtm-one`, `xtm-composer`, `rsa-key-generator`, `pgsql-xtm-one` | Composición multi-plataforma; SICDA no los usa y `xtm-composer` montaba `/var/run/docker.sock` |
-| `minio` sin puerto publicado | No se accede desde el host |
-| Puerto `8082` en vez de `8080` | NextCloud ocupa el 8080 |
+| [`docs/00-CONCEPTOS.md`](docs/00-CONCEPTOS.md) | CTI, STIX 2.1, IoC, grafo de conocimiento, por qué 4 agentes, glosario |
+| [`docs/01-ARQUITECTURA.md`](docs/01-ARQUITECTURA.md) | Diagrama completo, componentes, conexiones, volúmenes, ciclo de vida |
+| [`docs/02-INSTALACION-LINUX.md`](docs/02-INSTALACION-LINUX.md) | Paso a paso por distribución, sin script y con script |
+| [`docs/03-INSTALACION-WINDOWS.md`](docs/03-INSTALACION-WINDOWS.md) | Docker Desktop + WSL2, PowerShell, problemas típicos |
+| [`docs/04-AGENTES.md`](docs/04-AGENTES.md) | Cada agente en detalle: qué lee, qué escribe, cómo se ejecuta |
+| [`docs/05-OPERACION.md`](docs/05-OPERACION.md) | Arranque, parada, feeds, backup, restore, actualización de versión |
+| [`docs/06-FAQ-TROUBLESHOOTING.md`](docs/06-FAQ-TROUBLESHOOTING.md) | Errores conocidos y su solución exacta |
+| [`docs/07-VERIFICACION.md`](docs/07-VERIFICACION.md) | Checklist de verificación y qué revisar si falla |
+| [`docs/08-API-Y-TOKENS.md`](docs/08-API-Y-TOKENS.md) | GraphQL, `pycti`, gestión de tokens, permisos, consultas útiles |
+| [`sicda/README.md`](sicda/README.md) | Referencia de cada script y variable de entorno |
+| `docs/Guía de la interfaz de OpenCTI — SICDA.pdf` | Recorrido visual por la UI |
+| `docs/Restauración del backup SICDA.pdf` | Procedimiento de respaldo y restauración |
 
-El puerto se cambia en `OPENCTI_PORT` dentro de `.env`. Si lo cambiás, actualizá también
-`OPENCTI_URL` en `sicda/.env.sicda`.
+---
 
-### Troubleshooting
-
-**Un conector no carga datos (ej. MITRE se queda en 0 attack patterns).**
-Es el bug de pycti 7.260928.1: `create_token()` devuelve `token_id` y no trae `name`, y el helper
-del conector itera buscando `item["name"]` cuando acaba de crear la cuenta de servicio
-→ `KeyError: 'name'`. Solo pasa en el primer arranque; se arregla reiniciando:
+## 10. Operación diaria
 
 ```bash
-docker compose restart connector-mitre connector-opencti
+# Estado
+docker compose ps
+
+# Logs
+docker compose logs -f opencti            # plataforma
+docker compose logs -f connector-mitre     # un conector
+
+# Cycles de vida
+docker compose start                      # arrancar
+docker compose stop                       # parar (conserva datos)
+docker compose down                       # borrar contenedores (conserva volúmenes)
+docker compose restart                    # reiniciar
+
+# Feeds de CTI real
+bash sicda/agregar_feeds.sh
+
+# Respaldo y restauración
+bash sicda/backup_sicda.sh                # exporta volúmenes + .env.SECRETO
+bash sicda/restaurar_sicda.sh /ruta/al/.env.SECRETO
+bash sicda/reset_sicda.sh .               # BORRA todos los volúmenes (pide confirmación)
 ```
 
-**Los scripts se conectan a NextCloud en vez de a OpenCTI.**
-`localhost:8080` está hardcodeado en algunos scripts de origen. Pasá `--url http://localhost:8082`
-o corregí `OPENCTI_URL` en `sicda/.env.sicda`.
+Detalle de cada tarea: [`docs/05-OPERACION.md`](docs/05-OPERACION.md).
 
-## Documentación
+---
 
-- `docs/Guía de la interfaz de OpenCTI — SICDA.pdf` — recorrido por la UI, dónde ver el trabajo de cada agente
-- `docs/Restauración del backup SICDA.pdf` — procedimiento de respaldo y restauración
+## 11. Secretos y seguridad
+
+- `.env` (secretos de Docker/OpenCTI) y `sicda/.env.sicda` (tokens de los agentes y API keys) están en
+  `.gitignore` y **nunca** se suben al repositorio. Después de clonar, `instalar.sh` los genera.
+- Las API keys de terceros (`GEMINI_API_KEY`, `ABUSEIPDB_API_KEY`) son **opcionales**: sin ellas el
+  Validador trabaja en modo simulado y el ciclo con IA usa un modelo local de Ollama.
+- La UI está publicada **solo en `127.0.0.1`**. No la expongas a la red sin poner HTTPS y cambiar la
+  contraseña del admin.
+- `backup_sicda.sh` genera **dos archivos a propósito**: el `.tar` con los datos (compartilo por un canal)
+  y el `.env.SECRETO` con las credenciales (**otro canal cifrado, nunca junto al `.tar`**).
+- Después de una restauración en otra PC, **emití tokens nuevos** con
+  `python sicda/bootstrap_agentes.py --docker-env .env`.
+
+---
+
+## 12. Créditos y licencias
+
+- **OpenCTI** — plataforma base, Apache-2.0, © Filigran / OpenCTI-Platform. Compose derivado de
+  [`OpenCTI-Platform/docker`](https://github.com/OpenCTI-Platform/docker).
+- **STIX 2.1 / TAXII 2.1** — estándar de la OASIS para inteligencia de amenazas.
+- **MITRE ATT&CK**, **CISA KEV**, **abuse.ch (URLhaus, ThreatFox)**, **AbuseIPDB** — fuentes de
+  inteligencia que alimentan el grafo.
+- Los scripts de `sicda/` son un proyecto compartido con Germán; la orquestación sobre OpenCTI es
+  propia.

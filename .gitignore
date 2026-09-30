@@ -1,6 +1,7 @@
 # Secretos: nunca commitear
 .env
 .env.sicda
+.env.bak-*
 *.env.SECRETO
 
 # Tokens de API de los agentes SICDA (los escribe bootstrap_agentes.py)
