@@ -14,7 +14,7 @@ Python), corriendo en Docker. No se instala nada en el PATH de Windows salvo Doc
 | Windows | 10 build 19041 (2004) o superior | Home vale, no hace falta Pro |
 | Virtualización | Habilitada en la BIOS (Intel VT-x / AMD-V) | Sin esto WSL2 no arranca |
 | RAM | 8 GB libres (16 GB totales recomendados) | Hay que asignarle 8 GB a Docker Desktop |
-| Disco | 40 GB libres | Imágenes Docker ≈ 10 GB + grafo en crecimiento |
+| Disco | 60 GB libres | Imágenes Docker ≈ 22 GB + grafo en crecimiento |
 | WSL2 | Kernel actualizado | `wsl --update` |
 | Docker Desktop | Versión actual, backend WSL2 | — |
 | Python | 3.10+ (dentro de WSL o en Windows) | Sólo si vas a correr los agentes |

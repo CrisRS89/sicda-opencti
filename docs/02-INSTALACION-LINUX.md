@@ -3,7 +3,7 @@
 Guía paso a paso para openSUSE (Tumbleweed/Leap), Ubuntu, Debian, Fedora y Arch. Al final, cómo verificar.
 
 Tiempo: **5–10 minutos** de descarga + **3–6 minutos** de arranque del stack.
-Espacio: ~10 GB de imágenes Docker. RAM: 8 GB libres como mínimo.
+Espacio: ~22 GB de imágenes Docker + los volúmenes. RAM: 8 GB libres como mínimo.
 
 ---
 

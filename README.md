@@ -172,10 +172,10 @@ Detalle de cada agente, entradas/salidas y parámetros: [`docs/04-AGENTES.md`](d
 | Recurso | Mínimo | Recomendado |
 |---|---|---|
 | RAM libre | 8 GB | 12–16 GB (el compose oficial pide 12 GB solo en ES + Node) |
-| Disco | 30 GB | 60 GB (imágenes Docker + grafo en crecimiento) |
+| Disco | 45 GB | 80 GB (las imágenes de Docker ocupan ~22 GB y el grafo crece) |
 | CPU | 4 núcleos | 6+ núcleos |
 | SO | Linux con Docker Engine 24+, o Windows 10/11 con Docker Desktop (WSL2) | — |
-| Tools | Docker + Compose v2, Python 3.10–3.13, `curl`, ~4 GB para imágenes | — |
+| Tools | Docker + Compose v2, Python 3.10–3.13, `curl` | — |
 
 **Detalles por sistema**
 

@@ -172,6 +172,17 @@ de conexión: es normal, todavía no terminó.
 | `sicda_redisdata` | `/data` (redis) | Caché | Regenerable |
 | `sicda_amqpdata` | `/var/lib/rabbitmq` | Cola y exchanges | Regenerable |
 
+Consumo real medido en una instalación de escritorio con 2 semanas de uso
+(3 feeds de CTI activos):
+
+| Elemento | Tamaño |
+|---|---|
+| Imágenes Docker (24) | ~22 GB |
+| `sicda_esdata` | ~540 MB |
+| `sicda_redisdata` | ~130 MB |
+| `sicda_amqpdata` | ~90 MB |
+| `sicda_s3data` | ~13 MB |
+
 ```bash
 # Ver el uso
 docker volume ls --filter "label=com.docker.compose.project=sicda"
@@ -179,6 +190,9 @@ docker system df -v
 
 # Dónde están los datos en el host
 docker volume inspect sicda_esdata
+
+# Tamaño de un volumen concreto
+docker run --rm -v sicda_esdata:/d alpine du -sh /d
 ```
 
 ## 6. Ajustes respecto del compose oficial
