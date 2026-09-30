@@ -147,6 +147,53 @@ organizaciones SICDA.
 | `--sin-agentes` | `-SinAgentes` | No crea los agentes todavía |
 | `--recalcular-secretos` | `-RecalcularSecretos` | Regenera el `.env` (**borra** la clave de cifrado) |
 | `--sin-sysctl` | `-SinSysctl` | No ajusta el kernel |
+| `--con-ia-local` | — | Instala Ollama y el modelo (ver §5.1). **Sólo en Linux** |
+
+### 5.1 La IA local en Windows (Ollama)
+
+El ciclo SICDA puede clasificar los ataques con un modelo local en vez de Gemini, así no hace falta
+ninguna API key. En Windows se instala a mano, porque el instalador oficial requiere permisos de
+administrador y no hay equivalente al flag de Linux:
+
+**1. Instalá Ollama** desde <https://ollama.com/download/OllamaSetup.exe> (o con winget):
+
+```powershell
+winget install Ollama.Ollama
+```
+
+Se instala como servicio de Windows y la API queda en `http://localhost:11434`. **Cerrá y volvé a
+abrir la terminal** para que `ollama` quede en el PATH.
+
+**2. Bajá el modelo que usa el ciclo:**
+
+```powershell
+ollama pull qwen2.5:3b
+ollama list        # para confirmar
+```
+
+**3. Corré el ciclo** desde la carpeta `sicda` (PowerShell):
+
+```powershell
+cd sicda
+$env:SICDA_LLM = "ollama"
+..\.venv\Scripts\python.exe ciclo_sicda_completo.py
+```
+
+o en una sola línea:
+
+```powershell
+$env:SICDA_LLM="ollama"; .\.venv\Scripts\python.exe sicda\ciclo_sicda_completo.py
+```
+
+El script elige solo el modelo más chico que tengas descargado, así que no hace falta pasar nada más.
+
+**Sobre el consumo de memoria:** el modelo entra entero a RAM. Con un 3B necesitás ~6 GB libres para
+que no vaya a swap; Docker Desktop consume bastante por su parte, así que si el equipo tiene 8 GB,
+usá un modelo más chico (`ollama pull qwen2.5:1.5b`) o dejá el 3B y esperá respuestas más lentas.
+
+> Si en vez de eso instalaste el proyecto **dentro de WSL** y no en Windows nativo, tenés dos Ollamas
+> distintos: el de Windows (para PowerShell) y el de WSL (para bash). El de WSL se instala con
+> `instalar_ia_local.sh`, que ya figura en el repo.
 
 ---
 
