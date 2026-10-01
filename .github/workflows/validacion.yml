@@ -1,0 +1,63 @@
+name: Validación de cambios
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validacion:
+    name: Sintaxis, secretos y compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Sintaxis de los scripts de shell
+        run: |
+          set -e
+          for f in instalar.sh instalar_ia_local.sh sicda/*.sh; do
+            echo "-> $f"
+            bash -n "$f"
+          done
+
+      - name: Los scripts Python compilan
+        run: |
+          set -e
+          python3 --version
+          python3 -m compileall -q sicda/*.py
+
+      - name: El compose es válido y .env.sample está completo
+        run: |
+          set -e
+          # compose necesita las variables; se las da el .env.sample de ejemplo
+          cp .env.sample .env
+          docker compose -f docker-compose.yml config -q
+          echo "OK: docker-compose.yml es válido con .env.sample"
+
+      - name: No se cuelan secretos
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          set -e
+          echo "Comparando contra $BASE_SHA"
+
+          # Solo es error si el .env queda PRESENTE después de la PR.
+          # Si la PR lo borra (limpieza de un commit por error), tiene que poder pasar.
+          if git ls-files | grep -qE '(^|/)\.env$|\.env\.SECRETO$'; then
+            echo "::error::Un archivo de secretos está siendo trackeado (.env / .env.SECRETO)."
+            echo "::error::Sacalo del repo con 'git rm --cached <archivo>' y agregalo a .gitignore."
+            echo "::error::Si contiene credenciales reales, ROTALAS en la interfaz de OpenCTI."
+            exit 1
+          fi
+
+          if git diff "$BASE_SHA" | grep -inE '^\+.*(api[_-]?key|secret|password|token)[[:space:]]*[=:][[:space:]]*["'"'"']?[A-Za-z0-9_/+-]{20,}'; then
+            echo "::error::Posible credencial en el diff. Revisá antes de mergear."
+            exit 1
+          fi
+          echo "OK: sin secretos detectados en el diff"

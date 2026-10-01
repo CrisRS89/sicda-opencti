@@ -1,0 +1,14 @@
+# Propietarios por defecto
+* @CrisRS89
+
+# CI, scripts de instalación y secretos
+/instalar.sh            @CrisRS89
+/instalar.ps1           @CrisRS89
+/instalar_ia_local.sh   @CrisRS89
+/docker-compose.yml     @CrisRS89
+/.env.sample            @CrisRS89
+/.gitignore             @CrisRS89
+/.github/               @CrisRS89
+
+# Lógica de los agentes SICDA
+/sicda/                 @CrisRS89

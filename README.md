@@ -27,8 +27,9 @@
 8. [Estructura del repositorio](#8-estructura-del-repositorio)
 9. [Documentación](#9-documentación)
 10. [Operación diaria](#10-operación-diaria)
-11. [Secretos y seguridad](#11-secretos-y-seguridad)
-12. [Créditos y licencias](#12-créditos-y-licencias)
+11. [Trabajo en equipo](#11-trabajo-en-equipo)
+12. [Secretos y seguridad](#12-secretos-y-seguridad)
+13. [Créditos y licencias](#13-créditos-y-licencias)
 
 ---
 
@@ -327,12 +328,18 @@ Lista completa de comprobaciones y qué hacer si algo falla: [`docs/07-VERIFICAC
 ```
 sicda-opencti/
 ├── README.md                    ← este archivo
+├── CONTRIBUTING.md              ← cómo trabaja el equipo (ramas, PRs, estilo)
 ├── instalar.sh                  ← instalación automática en Linux
 ├── instalar_ia_local.sh         ← instala Ollama + el modelo para el ciclo (sin sudo)
 ├── instalar.ps1                 ← instalación automática en Windows
 ├── docker-compose.yml           ← stack principal (16 servicios)
 ├── .env.sample                  ← plantilla de configuración SIN secretos
+├── .gitignore                   ← secretos, logs, backups y artefactos fuera del repo
 ├── rabbitmq.conf                ← configuración de RabbitMQ
+├── .github/                     ← configuración de GitHub
+│   ├── workflows/validacion.yml ← CI: sintaxis, compose y detección de secretos
+│   ├── PULL_REQUEST_TEMPLATE.md ← plantilla para abrir una PR
+│   └── CODEOWNERS               ← quién aprueba cada zona del repo
 ├── docs/                        ← documentación completa
 │   ├── 00-CONCEPTOS.md
 │   ├── 01-ARQUITECTURA.md
@@ -383,6 +390,7 @@ sicda-opencti/
 | [`docs/07-VERIFICACION.md`](docs/07-VERIFICACION.md) | Checklist de verificación y qué revisar si falla |
 | [`docs/08-API-Y-TOKENS.md`](docs/08-API-Y-TOKENS.md) | GraphQL, `pycti`, gestión de tokens, permisos, consultas útiles |
 | [`sicda/README.md`](sicda/README.md) | Referencia de cada script y variable de entorno |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | Cómo trabaja el equipo: ramas, Pull Requests, estilo de commits |
 | `docs/Guía de la interfaz de OpenCTI — SICDA.pdf` | Recorrido visual por la UI |
 | `docs/Restauración del backup SICDA.pdf` | Procedimiento de respaldo y restauración |
 
@@ -417,7 +425,48 @@ Detalle de cada tarea: [`docs/05-OPERACION.md`](docs/05-OPERACION.md).
 
 ---
 
-## 11. Secretos y seguridad
+## 11. Trabajo en equipo
+
+El repo es **privado** y se trabaja con ramas + Pull Requests. `main` está protegido: nadie commitea
+directo, todo entra con aprobación y con la CI en verde.
+
+```bash
+git clone git@github.com:CrisRS89/sicda-opencti.git
+cd sicda-opencti
+
+git config user.name  "Tu Nombre"
+git config user.email "tu@correo.com"
+
+# Un tema por rama
+git checkout -b feature/mi-cambio
+
+# ... trabajás, verificás, commiteás
+git add .
+git commit -m "feat: qué hace el cambio"
+git push -u origin feature/mi-cambio
+# GitHub te da el link para abrir la Pull Request
+```
+
+| Prefijo de rama | Para qué |
+|---|---|
+| `feature/` | funcionalidad nueva |
+| `fix/` | corrección de algo roto |
+| `docs/` | solo documentación |
+| `refactor/` | reescritura sin cambiar comportamiento |
+| `chore/` | mantenimiento |
+
+La CI corre sola en cada PR y verifica: sintaxis de los scripts de shell, que los `.py` compilan, que
+`docker-compose.yml` sea válido y que **no se cuele ningún secreto** en el diff.
+
+Reglas completas, estilo de commits, cómo resolver conflictos y qué archivos requieren tu aprobación:
+**[`CONTRIBUTING.md`](CONTRIBUTING.md)**.
+
+Cada compañero genera **sus propios** tokens de OpenCTI en su máquina. Los secretos no viajan por el
+repo, ni por chat, ni por Drive.
+
+---
+
+## 12. Secretos y seguridad
 
 - `.env` (secretos de Docker/OpenCTI) y `sicda/.env.sicda` (tokens de los agentes y API keys) están en
   `.gitignore` y **nunca** se suben al repositorio. Después de clonar, `instalar.sh` los genera.
@@ -432,7 +481,7 @@ Detalle de cada tarea: [`docs/05-OPERACION.md`](docs/05-OPERACION.md).
 
 ---
 
-## 12. Créditos y licencias
+## 13. Créditos y licencias
 
 - **OpenCTI** — plataforma base, Apache-2.0, © Filigran / OpenCTI-Platform. Compose derivado de
   [`OpenCTI-Platform/docker`](https://github.com/OpenCTI-Platform/docker).
