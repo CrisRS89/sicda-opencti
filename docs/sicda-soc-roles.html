@@ -1,0 +1,220 @@
+<title>SICDA en el SOC</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: una columna de lectura (~68ch) con diagramas que pueden ensancharse y scrollear solos */
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --ink:#18202b; --muted:#5b6676; --line:#d9dee6;
+  --accent:#b7791f; --accent-soft:#fbf1df; --ok:#2f7d5b; --plan:#3b5b8c;
+  --f-display:"IBM Plex Sans Condensed","Arial Narrow",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#11161d; --surface:#18202a; --ink:#e6eaf0; --muted:#9aa5b4; --line:#2a3542;
+  --accent:#e0a64a; --accent-soft:#2b2417; --ok:#5cbf93; --plan:#8fb0e0; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#11161d; --surface:#18202a; --ink:#e6eaf0; --muted:#9aa5b4; --line:#2a3542;
+  --accent:#e0a64a; --accent-soft:#2b2417; --ok:#5cbf93; --plan:#8fb0e0; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:15.5px;line-height:1.6}
+.wrap{max-width:980px;margin:0 auto;padding-block:40px 64px;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));
+  display:flex;flex-direction:column;gap:44px}
+header{display:flex;flex-direction:column;gap:10px}
+.eyebrow{font-family:var(--f-mono);font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-family:var(--f-display);font-weight:700;font-size:clamp(30px,5vw,44px);line-height:1.08;margin:0;text-wrap:balance}
+h2{font-family:var(--f-display);font-weight:600;font-size:24px;margin:0;text-wrap:balance}
+h3{font-size:15px;margin:0;font-weight:600}
+p{margin:0;max-width:68ch}
+.lede{color:var(--muted);font-size:17px}
+section{display:flex;flex-direction:column;gap:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.sw{width:22px;height:0;border-top:2px solid var(--ink)}
+.sw.dash{border-top-style:dashed;border-color:var(--plan)}
+.diagram{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;overflow-x:auto}
+.diagram pre{margin:0;min-width:640px;text-align:center}
+.roles{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.role{background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.role .tag{font-family:var(--f-mono);font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.role ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px;font-size:14.5px}
+.role .out{font-size:13.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.role .out b{color:var(--ink);font-weight:600}
+.tablebox{overflow-x:auto;border:1px solid var(--line);border-radius:6px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:620px;font-size:14px}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-family:var(--f-mono);font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:500}
+tr:last-child td{border-bottom:0}
+td.c{text-align:center;font-family:var(--f-mono);font-weight:500}
+.R{color:var(--accent)} .A{color:var(--ok)}
+.gaps{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.gap{border-left:3px solid var(--accent);background:var(--accent-soft);padding:12px 14px;border-radius:0 6px 6px 0;min-width:0}
+.gap h3{margin-bottom:4px}
+.gap p{font-size:14px;color:var(--ink)}
+.state{font-family:var(--f-mono);font-size:11px;padding:2px 7px;border-radius:999px;border:1px solid currentColor;margin-left:6px;vertical-align:2px}
+.state.hoy{color:var(--ok)} .state.prop{color:var(--plan)}
+code{font-family:var(--f-mono);font-size:.9em}
+footer{font-size:13px;color:var(--muted)}
+</style>
+
+<div class="wrap">
+<header>
+  <span class="eyebrow">CTI · SOC · TLP:AMBER</span>
+  <h1>SICDA en el SOC: flujo de inteligencia y roles</h1>
+  <p class="lede">Cómo encaja la plataforma (OpenCTI + 4 agentes) en la operación diaria del SOC y en el ciclo de inteligencia, y qué hace cada persona: Director, Jefe CTI y Auxiliar.</p>
+  <div class="legend">
+    <span><i class="sw"></i>Existe hoy en el repo</span>
+    <span><i class="sw dash"></i>Propuesto (mejora)</span>
+  </div>
+</header>
+
+<section>
+  <h2>1. Vista general</h2>
+  <p>Entran dos tipos de dato: <b>alertas internas</b> (SIEM) e <b>inteligencia externa</b> (feeds y OSINT). Todo termina en un único grafo STIX 2.1, y de ahí salen tres productos, uno para cada nivel.</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  subgraph IN["Entradas"]
+    SIEM["SIEM / logs<br/>(alertas internas)"]
+    FEEDS["Feeds públicos<br/>MITRE · KEV · ThreatFox · URLhaus"]
+    OSINT["Recolector OSINT<br/>noticias · CERT.ar · ransomware.live"]
+  end
+  subgraph SICDA["SICDA (agentes con token propio)"]
+    EXP["Explorador<br/>crea IoC (conf. 10-50)"]
+    VAL["Validador<br/>AbuseIPDB → conf. 85"]
+    ANA["Analista<br/>informe STIX + IA"]
+    RES["Respondedor<br/>regla de bloqueo"]
+  end
+  CTI[("OpenCTI<br/>grafo STIX 2.1<br/>historial auditado")]
+  GATE{"Aprobación<br/>humana"}
+  subgraph OUT["Productos"]
+    TAC["Táctico → SOC<br/>IoC, reglas, bloqueos"]
+    OPE["Operativo → Jefe<br/>informes técnicos"]
+    EST["Estratégico → Director<br/>resumen ejecutivo"]
+  end
+  SIEM --> EXP --> VAL --> ANA --> RES
+  FEEDS --> CTI
+  OSINT -.-> CTI
+  EXP & VAL & ANA --> CTI
+  RES -.-> GATE -.-> TAC
+  CTI --> OPE
+  CTI -.-> EST
+  </pre></div>
+</section>
+
+<section>
+  <h2>2. El ciclo de inteligencia aplicado</h2>
+  <p>Son las seis fases clásicas de CTI. Cada una tiene un responsable y una pieza de SICDA que la automatiza.</p>
+  <div class="diagram"><pre class="mermaid">
+flowchart LR
+  D["1 · Dirección<br/>Director + Jefe<br/>definen PIRs"] --> R["2 · Recolección<br/>feeds · SIEM · OSINT<br/>(automático)"]
+  R --> P["3 · Procesamiento<br/>Explorador + Validador<br/>dedup · enriquecimiento"]
+  P --> A["4 · Análisis<br/>Analista IA + Auxiliar<br/>borrador de informe"]
+  A --> DI["5 · Difusión<br/>Jefe aprueba<br/>SOC · Director"]
+  DI --> F["6 · Retroalimentación<br/>¿sirvió? ajustar PIRs<br/>y umbrales"]
+  F --> D
+  </pre></div>
+  <p><b>PIR</b> (requisito prioritario de inteligencia) es la pregunta que el Director necesita responder, por ejemplo: «¿qué grupos de ransomware atacan a organismos de nuestro sector en la región?». Sin PIRs, el sistema junta datos pero no responde nada.</p>
+</section>
+
+<section>
+  <h2>3. Quién hace qué</h2>
+  <div class="roles">
+    <div class="role">
+      <span class="tag">Estratégico</span>
+      <h3>Director</h3>
+      <ul>
+        <li>Fija prioridades y PIRs (trimestral).</li>
+        <li>Lee el resumen ejecutivo, sin entrar a la plataforma.</li>
+        <li>Decide sobre riesgo, presupuesto y escalamiento.</li>
+      </ul>
+      <p class="out"><b>Recibe:</b> informe ejecutivo semanal o mensual (PDF, 1-2 páginas) y alertas críticas por excepción.</p>
+    </div>
+    <div class="role">
+      <span class="tag">Operativo</span>
+      <h3>Jefe CTI</h3>
+      <ul>
+        <li>Traduce los PIRs a fuentes, listas de vigilancia y umbrales.</li>
+        <li>Revisa y aprueba los informes del Analista.</li>
+        <li>Autoriza los bloqueos del Respondedor (puerta humana).</li>
+        <li>Mide al equipo: tiempos, falsos positivos, cobertura.</li>
+      </ul>
+      <p class="out"><b>Usa:</b> tablero de OpenCTI, cola de aprobación e informes técnicos.</p>
+    </div>
+    <div class="role">
+      <span class="tag">Táctico</span>
+      <h3>Auxiliar</h3>
+      <ul>
+        <li>Triage diario de IoC con confianza media (50-84).</li>
+        <li>Corrige y completa los borradores de la IA.</li>
+        <li>Mantiene feeds y conectores, y verifica backups.</li>
+        <li>Responde pedidos puntuales del SOC (un IP, un hash).</li>
+      </ul>
+      <p class="out"><b>Usa:</b> OpenCTI todos los días y scripts de <code>sicda/</code>.</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>4. Un incidente, de punta a punta</h2>
+  <p>Caso: el SIEM detecta fuerza bruta SSH desde una IP externa.</p>
+  <div class="diagram"><pre class="mermaid">
+sequenceDiagram
+  autonumber
+  participant SIEM
+  participant AG as Agentes SICDA
+  participant OC as OpenCTI
+  participant AUX as Auxiliar
+  participant JEF as Jefe CTI
+  participant SOC as SOC / Firewall
+  participant DIR as Director
+  SIEM->>AG: alerta (IP 203.0.113.7)
+  AG->>OC: Explorador crea Indicator (conf. 30)
+  AG->>OC: Validador consulta AbuseIPDB → conf. 85
+  alt confianza intermedia
+    OC-->>AUX: queda en cola de triage
+    AUX->>OC: confirma o descarta con evidencia
+  end
+  AG->>OC: Analista genera Report (IA + IoC)
+  OC-->>JEF: informe para aprobar
+  JEF->>OC: aprueba y asigna TLP
+  JEF->>SOC: autoriza bloqueo (Respondedor)
+  SOC-->>OC: confirma regla aplicada
+  OC-->>DIR: entra en el resumen semanal
+  </pre></div>
+</section>
+
+<section>
+  <h2>5. Responsabilidades (RACI)</h2>
+  <div class="tablebox">
+  <table>
+    <thead><tr><th>Actividad</th><th>Director</th><th>Jefe CTI</th><th>Auxiliar</th><th>Agentes</th></tr></thead>
+    <tbody>
+      <tr><td>Definir PIRs y prioridades</td><td class="c A">A</td><td class="c R">R</td><td class="c">I</td><td class="c">–</td></tr>
+      <tr><td>Recolección y feeds</td><td class="c">–</td><td class="c A">A</td><td class="c R">R</td><td class="c R">R</td></tr>
+      <tr><td>Crear y validar IoC</td><td class="c">–</td><td class="c A">A</td><td class="c">C</td><td class="c R">R</td></tr>
+      <tr><td>Triage de confianza media</td><td class="c">–</td><td class="c A">A</td><td class="c R">R</td><td class="c">–</td></tr>
+      <tr><td>Informe técnico</td><td class="c">I</td><td class="c A">A</td><td class="c">C</td><td class="c R">R</td></tr>
+      <tr><td>Bloqueo en perímetro</td><td class="c">I</td><td class="c A">A</td><td class="c">C</td><td class="c R">R</td></tr>
+      <tr><td>Informe ejecutivo</td><td class="c">I</td><td class="c A">A/R</td><td class="c">C</td><td class="c">C</td></tr>
+      <tr><td>Revisión de PIRs y métricas</td><td class="c A">A</td><td class="c R">R</td><td class="c">C</td><td class="c">–</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p style="font-size:13px;color:var(--muted)">R = lo ejecuta · A = aprueba y responde por el resultado · C = se consulta · I = se informa.</p>
+</section>
+
+<section>
+  <h2>6. Qué falta para llegar a esto</h2>
+  <div class="gaps">
+    <div class="gap"><h3>Puerta de aprobación <span class="state prop">propuesto</span></h3><p>Hoy el Respondedor solo imprime la regla. Antes de aplicarla de verdad hace falta un paso de aprobación del Jefe que quede registrado.</p></div>
+    <div class="gap"><h3>Recolector OSINT <span class="state prop">propuesto</span></h3><p>Sumar noticias, CERTs regionales y víctimas de ransomware, con hash para no duplicar y la fuente guardada en cada dato.</p></div>
+    <div class="gap"><h3>Informe ejecutivo <span class="state prop">propuesto</span></h3><p>Ya existe <code>generar_pdf_reportes.py</code>. Falta una versión de 1-2 páginas para el Director, en lenguaje de riesgo y no técnico.</p></div>
+    <div class="gap"><h3>Conexión real al SIEM <span class="state prop">propuesto</span></h3><p>Hoy la conexión con QRadar/TheHive está emulada. Hay que conectarla al SIEM que use el SOC.</p></div>
+    <div class="gap"><h3>Cola de triage <span class="state prop">propuesto</span></h3><p>Una vista en OpenCTI (filtro por confianza 50-84) como bandeja diaria del Auxiliar.</p></div>
+    <div class="gap"><h3>Métricas <span class="state prop">propuesto</span></h3><p>Tiempo de alerta a informe, % de falsos positivos e IoC bloqueados, para el Jefe y el Director.</p></div>
+  </div>
+</section>
+
+<footer>Basado en el repositorio <code>CrisRS89/sicda-opencti</code> (OpenCTI 7.260928.1 + agentes Explorador, Validador, Analista y Respondedor). Las partes marcadas como propuestas todavía no existen.</footer>
+</div>
