@@ -32,6 +32,12 @@ jobs:
           python3 --version
           python3 -m compileall -q sicda/*.py
 
+      - name: Pruebas offline del monitor dark/deep web
+        run: |
+          set -e
+          python3 -m pip install --quiet requests
+          cd sicda && python3 -m unittest test_monitor -v
+
       - name: El compose es válido y .env.sample está completo
         run: |
           set -e

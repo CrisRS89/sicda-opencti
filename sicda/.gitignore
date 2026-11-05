@@ -1,3 +1,6 @@
 .env
 .env.sicda
 reportes_oficiales_pdf/
+monitor_darkweb.db
+evidencias_monitor/
+__pycache__/

@@ -10,8 +10,8 @@ google-genai
 # Validación por esquema de la salida del LLM (json estructurado).
 pydantic
 
-# Consultas HTTP a AbuseIPDB y a las fuentes abuse.ch.
-requests
+# Consultas HTTP a AbuseIPDB, abuse.ch y el monitor dark/deep web ([socks] = salida por Tor).
+requests[socks]
 
 # Exportación de los informes técnicos a PDF (generar_pdf_reportes.py).
 fpdf2

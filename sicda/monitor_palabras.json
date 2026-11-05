@@ -1,0 +1,55 @@
+{
+  "_comentario": "Palabras clave del monitor dark/deep web. Se comparan sin mayúsculas ni tildes y por palabra completa. Una coincidencia solo genera alerta si nombra a una ENTIDAD vigilada; los términos de AMENAZA suben el puntaje pero solos no alcanzan (si no, el canal se llena de ruido).",
+
+  "entidad_alta": [
+    "ejercito.mil.ar", "mil.ar", "mindef.gob.ar", "fuerzas-armadas.mil.ar", "armada.mil.ar",
+    "faa.mil.ar", "fuerzaaerea.mil.ar", "iosfa.gob.ar", "fabricaciones militares",
+    "ejercito argentino", "armada argentina", "fuerza aerea argentina",
+    "estado mayor conjunto", "emco", "comando conjunto de ciberdefensa",
+    "direccion de ciberdefensa", "ministerio de defensa argentina", "mindef argentina",
+    "colegio militar de la nacion", "escuela superior de guerra", "iosfa"
+  ],
+
+  "entidad": [
+    "fuerzas armadas argentinas", "ffaa argentina", "ff.aa.", "ejercito", "fuerzas armadas",
+    "ministerio de defensa", "mindef", "militar argentino", "militares argentinos",
+    "gendarmeria nacional", "prefectura naval", "policia federal argentina",
+    "argentine army", "argentine armed forces", "argentina ministry of defense",
+    "argentine navy", "argentine air force", "argentina military", "argentina defense"
+  ],
+
+  "amenaza": [
+    "robo de datos", "filtracion", "filtrado", "filtrados", "fuga de datos", "leak", "leaked", "leaks",
+    "data breach", "breach", "exfiltracion", "exfiltration", "exfiltrated", "dump", "dumped",
+    "database", "base de datos", "bases de datos", "bd", "db", "sql", "credenciales", "credentials",
+    "combolist", "combo list", "stealer", "infostealer", "stealer logs", "logs", "cookies",
+    "ransomware", "ransom", "extorsion", "malware", "troyano", "trojan", "rat", "backdoor", "botnet",
+    "c2", "phishing", "exploit", "0day", "zero-day", "vulnerabilidad", "cve",
+    "access for sale", "initial access", "acceso inicial", "venta de acceso", "rdp", "vpn access",
+    "shell", "webshell", "doxx", "doxxing", "dox", "hacktivist", "hacktivista", "ddos", "defacement",
+    "deface", "hackeo", "hackeado", "hacked", "pwned", "documentos clasificados", "classified",
+    "confidential", "secreto", "reservado", "for sale", "en venta", "selling"
+  ],
+
+  "consultas_darkweb": [
+    "ejercito argentino", "fuerzas armadas argentinas", "mil.ar", "ejercito.mil.ar",
+    "mindef argentina", "argentine army", "argentina military leak", "armada argentina",
+    "fuerza aerea argentina", "argentina defense database"
+  ],
+
+  "consultas_noticias": [
+    "\"Ejército Argentino\" (hackeo OR filtración OR ransomware OR \"base de datos\" OR ciberataque)",
+    "\"Fuerzas Armadas\" Argentina (filtración OR hackeo OR ransomware OR \"robo de datos\")",
+    "\"Ministerio de Defensa\" Argentina (filtración OR hackeo OR ciberataque)",
+    "\"mil.ar\" (leak OR breach OR filtración)"
+  ],
+
+  "paises_vigilados": ["AR", "Argentina"],
+  "sectores_sensibles": ["government", "public sector", "defense", "military", "gobierno", "defensa"],
+
+  "canales_telegram": [],
+  "_canales_telegram": "Canales PÚBLICOS de Telegram (solo el nombre, sin t.me/). Se leen por la vista web t.me/s/<canal>, sin cuenta ni API. Cargá acá los canales de filtraciones, ransomware y hacktivismo que siga tu equipo.",
+
+  "buscadores_onion": [],
+  "_buscadores_onion": "Opcional, requiere Tor (TOR_PROXY). Plantillas de URL de buscadores .onion con {q} donde va la consulta, por ejemplo: \"http://<direccion>.onion/search?q={q}\". Las direcciones .onion cambian: verificalas antes de cargarlas."
+}

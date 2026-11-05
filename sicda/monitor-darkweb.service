@@ -1,0 +1,24 @@
+# Servicio systemd del monitor dark/deep web de SICDA.
+# Instalación (ajustá User y las rutas a donde está clonado el repo):
+#   sudo cp monitor-darkweb.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now monitor-darkweb
+#   journalctl -u monitor-darkweb -f
+[Unit]
+Description=SICDA - monitor dark/deep web (3 corridas diarias)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=sicda
+WorkingDirectory=/opt/sicda-opencti/sicda
+ExecStart=/usr/bin/python3 monitor_darkweb.py --daemon
+Restart=on-failure
+RestartSec=60
+NoNewPrivileges=true
+ProtectSystem=strict
+ReadWritePaths=/opt/sicda-opencti/sicda
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target

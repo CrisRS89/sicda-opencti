@@ -13,6 +13,27 @@ La referencia completa (qué hace cada uno, variables y Flags) está en
 
 ---
 
+## Monitor dark/deep web
+
+| Archivo | Qué hace |
+|---|---|
+| `monitor_darkweb.py` | Orquestador: corre en `MONITOR_HORARIOS` (por defecto 08:00, 14:00 y 20:00), puntúa, deduplica y envía |
+| `monitor_fuentes.py` | Recolectores: ransomware.live, Ahmia, Telegram, buscadores .onion (Tor) y Google News |
+| `monitor_notificar.py` | Envío a los 3 números: WhatsApp Cloud API, CallMeBot, Telegram o consola |
+| `monitor_opencti.py` | Informes de OpenCTI con confianza ≥ 90, con IoC, TTP y atribución |
+| `monitor_palabras.json` | Entidades vigiladas, términos de amenaza, consultas y canales |
+| `monitor-darkweb.service` | Servicio systemd |
+| `test_monitor.py` | Pruebas offline |
+
+```bash
+../.venv/bin/python monitor_darkweb.py --ahora --seco   # prueba: imprime, no envía
+../.venv/bin/python monitor_darkweb.py --daemon         # producción
+```
+
+Detalle completo: [`../docs/09-MONITOR-DARKWEB.md`](../docs/09-MONITOR-DARKWEB.md).
+
+---
+
 ## Los 4 agentes del ciclo
 
 | Archivo | Rol | Escribe en el grafo | Token |

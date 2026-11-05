@@ -17,6 +17,7 @@
 | 06 | [FAQ / Troubleshooting](06-FAQ-TROUBLESHOOTING.md) | Errores reales con su solución exacta |
 | 07 | [Verificación](07-VERIFICACION.md) | Checklist para saber que la instalación quedó bien |
 | 08 | [API y tokens](08-API-Y-TOKENS.md) | GraphQL, `pycti`, gestión de tokens, consultas útiles, cómo escribir tu propio agente |
+| 09 | [Monitor dark/deep web](09-MONITOR-DARKWEB.md) | Monitoreo 3 veces por día de filtraciones y menciones, con alertas a WhatsApp y puente con OpenCTI |
 | — | [`sicda/README.md`](../sicda/README.md) | Referencia rápida de cada script |
 
 > Los dos PDF que tenía el proyecto (*Guía de la interfaz de OpenCTI — SICDA* y *Restauración del
