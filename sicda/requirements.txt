@@ -13,5 +13,8 @@ pydantic
 # Consultas HTTP a AbuseIPDB, abuse.ch y el monitor dark/deep web ([socks] = salida por Tor).
 requests[socks]
 
+# Agente de análisis del monitor dark/deep web (IA_PROVEEDOR=claude). Opcional.
+anthropic
+
 # Exportación de los informes técnicos a PDF (generar_pdf_reportes.py).
 fpdf2

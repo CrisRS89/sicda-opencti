@@ -1,11 +1,11 @@
-"""Envío de informes del monitor SICDA a los destinatarios (por defecto, 3 números de WhatsApp).
+"""Envío de informes del monitor SICDA a los destinatarios (Telegram recomendado; también WhatsApp).
 
 Canales (variable NOTIF_CANAL):
-  whatsapp_cloud  API oficial de WhatsApp Business (Meta). Recomendado. Fuera de la ventana de 24 h
+  whatsapp_cloud  API oficial de WhatsApp Business (Meta). Fuera de la ventana de 24 h
                   Meta solo deja mandar PLANTILLAS aprobadas: configurá WA_PLANTILLA para eso.
   callmebot       Servicio gratuito no oficial. Cada número se registra una vez y recibe su apikey.
                   El texto pasa por un tercero: no usarlo con información clasificada.
-  telegram        Bot de Telegram a uno o más chat_id.
+  telegram        Bot de Telegram a uno o más chat_id. Recomendado: gratis y sin plantillas.
   consola         Imprime el informe (pruebas y modo --seco).
 """
 from __future__ import annotations

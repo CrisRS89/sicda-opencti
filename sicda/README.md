@@ -13,13 +13,14 @@ La referencia completa (qué hace cada uno, variables y Flags) está en
 
 ---
 
-## Monitor dark/deep web
+## Monitor web / deep / dark
 
 | Archivo | Qué hace |
 |---|---|
-| `monitor_darkweb.py` | Orquestador: corre en `MONITOR_HORARIOS` (por defecto 08:00, 14:00 y 20:00), puntúa, deduplica y envía |
-| `monitor_fuentes.py` | Recolectores: ransomware.live, Ahmia, Telegram, buscadores .onion (Tor) y Google News |
-| `monitor_notificar.py` | Envío a los 3 números: WhatsApp Cloud API, CallMeBot, Telegram o consola |
+| `monitor_darkweb.py` | Orquestador: corre en `MONITOR_HORARIOS` (06:00, 14:00 y 20:00), filtra, deduplica, pasa al agente y envía |
+| `monitor_fuentes.py` | Recolectores: ransomware.live, Ahmia, .onion (Tor), Telegram, GitHub, web y pastes, HIBP, feeds RSS y Google News |
+| `monitor_notificar.py` | Envío: Telegram (recomendado), WhatsApp Cloud API, CallMeBot o consola |
+| `monitor_agente.py` | Agente IA: relevancia, TTP de MITRE ATT&CK (catálogo cerrado) y reporte breve; respaldo por reglas |
 | `monitor_opencti.py` | Informes de OpenCTI con confianza ≥ 90, con IoC, TTP y atribución |
 | `monitor_palabras.json` | Entidades vigiladas, términos de amenaza, consultas y canales |
 | `monitor-darkweb.service` | Servicio systemd |
@@ -30,7 +31,7 @@ La referencia completa (qué hace cada uno, variables y Flags) está en
 ../.venv/bin/python monitor_darkweb.py --daemon         # producción
 ```
 
-Detalle completo: [`../docs/09-MONITOR-DARKWEB.md`](../docs/09-MONITOR-DARKWEB.md).
+Sin servidor corre en GitHub Actions (`.github/workflows/monitor-darkweb.yml`). Detalle completo: [`../docs/09-MONITOR-DARKWEB.md`](../docs/09-MONITOR-DARKWEB.md).
 
 ---
 

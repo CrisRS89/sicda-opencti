@@ -1,8 +1,9 @@
-"""Monitor dark/deep web de SICDA.
+"""Monitor web / deep / dark de SICDA.
 
-Tres veces por día (HORARIOS) recorre las fuentes de monitor_fuentes.py, busca las palabras clave de
-monitor_palabras.json y, si hay hallazgos NUEVOS que nombran a una entidad vigilada, manda un informe
-con la evidencia (enlaces y hash) a los destinatarios configurados (por defecto, 3 números de WhatsApp).
+Tres veces por día (HORARIOS: 06:00, 14:00 y 20:00) recorre las fuentes de monitor_fuentes.py y busca
+las palabras clave de monitor_palabras.json. Los hallazgos NUEVOS que nombran a una entidad vigilada
+pasan por el agente (monitor_agente.py), que descarta el ruido, infiere las TTP de MITRE ATT&CK y
+escribe un reporte breve. Cada hallazgo relevante llega por Telegram con su link y su hash de evidencia.
 
 Si OPENCTI_ALERTAS=1, en la misma corrida también avisa de los informes de OpenCTI con confianza
 >= OPENCTI_UMBRAL (90), con sus IoC, TTP y posible atribución.
@@ -34,6 +35,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import sicda_config  # noqa: F401  — carga .env.sicda en el entorno
+import monitor_agente as agente
 import monitor_fuentes as fuentes
 import monitor_notificar as notificar
 import monitor_opencti as octi
@@ -43,9 +45,10 @@ PALABRAS = Path(os.environ.get("MONITOR_PALABRAS", AQUI / "monitor_palabras.json
 BASE = Path(os.environ.get("MONITOR_DB", AQUI / "monitor_darkweb.db"))
 EVIDENCIAS = Path(os.environ.get("MONITOR_EVIDENCIAS", AQUI / "evidencias_monitor"))
 ZONA = ZoneInfo(os.environ.get("MONITOR_ZONA", "America/Argentina/Buenos_Aires"))
-HORARIOS = [h.strip() for h in os.environ.get("MONITOR_HORARIOS", "08:00,14:00,20:00").split(",") if h.strip()]
+HORARIOS = [h.strip() for h in os.environ.get("MONITOR_HORARIOS", "06:00,14:00,20:00").split(",") if h.strip()]
 UMBRAL = int(os.environ.get("MONITOR_UMBRAL", "60"))
-MAX_EN_MENSAJE = int(os.environ.get("MONITOR_MAX_HALLAZGOS", "10"))
+MAX_EN_MENSAJE = int(os.environ.get("MONITOR_MAX_HALLAZGOS", "15"))
+IA_MAX = int(os.environ.get("IA_MAX_POR_CORRIDA", "25"))
 TLP = os.environ.get("MONITOR_TLP", "TLP:AMBER")
 
 
@@ -120,12 +123,13 @@ def clave(h: fuentes.Hallazgo) -> str:
     return hashlib.sha256(f"{h.fuente}|{h.url}".encode()).hexdigest()
 
 
-def guardar_evidencia(h: fuentes.Hallazgo, puntaje: int, enc: dict) -> Path:
+def guardar_evidencia(h: fuentes.Hallazgo, puntaje: int, enc: dict, analisis=None) -> Path:
     dia = EVIDENCIAS / datetime.now(ZONA).strftime("%Y-%m-%d")
     dia.mkdir(parents=True, exist_ok=True)
     ruta = dia / f"{clave(h)[:16]}.json"
-    ruta.write_text(json.dumps({**asdict(h), "puntaje": puntaje, "coincidencias": enc,
-                                "tlp": TLP}, ensure_ascii=False, indent=2), encoding="utf-8")
+    ruta.write_text(json.dumps({**asdict(h), "puntaje": puntaje, "coincidencias": enc, "tlp": TLP,
+                                "analisis": asdict(analisis) if analisis else None},
+                               ensure_ascii=False, indent=2), encoding="utf-8")
     return ruta
 
 
@@ -139,30 +143,64 @@ def fijar_estado(db, k, v):
 
 
 # ======================================================================= informes
-def informe_darkweb(alertas: list, errores: dict, ahora: datetime) -> str:
-    l = [f"🛡️ *SICDA · Monitor dark/deep web* · {TLP}",
-         f"Corrida {ahora:%d/%m/%Y %H:%M} · {len(alertas)} hallazgo(s) nuevo(s)", ""]
-    for i, (h, p, enc, ev) in enumerate(alertas[:MAX_EN_MENSAJE], 1):
-        terminos = enc["entidad_alta"] + enc["entidad"] + enc.get("pais", []) + enc["amenaza"]
-        l += [f"*{i}. [{severidad(p)} {p}] {h.fuente}*", h.titulo[:160],
-              f"Coincide: {', '.join(terminos[:8])}"]
-        if h.fuente == "ransomware_live":
-            l.append(f"Grupo: {h.extra.get('grupo')} · País: {h.extra.get('pais') or '?'} · "
-                     f"Sector: {h.extra.get('sector') or '?'}")
-        if h.publicado:
-            l.append(f"Publicado: {h.publicado}")
-        l.append(f"Evidencia: {h.url}")
-        for extra in ("ficha", "captura"):
-            if h.extra.get(extra):
-                l.append(f"{extra.capitalize()}: {h.extra[extra]}")
-        for enlace in h.extra.get("enlaces", [])[:3]:
-            l.append(f"Enlace citado: {enlace}")
-        l += [f"SHA-256: {h.sha256_contenido[:16]}… · capturado {h.capturado}", ""]
-    if len(alertas) > MAX_EN_MENSAJE:
-        l += [f"…y {len(alertas) - MAX_EN_MENSAJE} más (ver {EVIDENCIAS.name}/ en el servidor).", ""]
+_ICONO = {"CRÍTICA": "🔴", "ALTA": "🟠", "MEDIA": "🟡", "BAJA": "⚪"}
+_GRAV_IA = {"critica": "CRÍTICA", "alta": "ALTA", "media": "MEDIA", "baja": "BAJA"}
+
+
+def severidad_final(p: int, a) -> str:
+    """La gravedad que estimó la IA manda; si no hay IA, se usa el puntaje por reglas."""
+    return _GRAV_IA.get(getattr(a, "gravedad", ""), severidad(p))
+
+
+def encabezado(alertas: list, descartados: int, errores: dict, ahora: datetime) -> str:
+    cuenta = {}
+    for h, p, enc, a, ev in alertas:
+        s = severidad_final(p, a)
+        cuenta[s] = cuenta.get(s, 0) + 1
+    l = [f"🛡️ SICDA · Monitor web / deep / dark · {TLP}",
+         f"Corrida {ahora:%d/%m/%Y %H:%M} · {len(alertas)} alerta(s) nueva(s)",
+         " · ".join(f"{_ICONO[s]} {s}: {n}" for s, n in cuenta.items())]
+    if descartados:
+        l.append(f"Descartados por el agente como no relevantes: {descartados}")
     if errores:
         l.append("⚠️ Fuentes con error: " + ", ".join(errores))
-    l.append("Los enlaces .onion solo abren con Tor Browser. No interactuar con los sitios.")
+    if len(alertas) > MAX_EN_MENSAJE:
+        l.append(f"Se envían las {MAX_EN_MENSAJE} más graves; el resto queda en la evidencia del servidor.")
+    return "\n".join(l)
+
+
+def mensaje_hallazgo(h, p: int, enc: dict, a) -> str:
+    sev = severidad_final(p, a)
+    l = [f"{_ICONO[sev]} {sev} · {h.fuente} · puntaje {p}", h.titulo[:160], ""]
+    if a.entidad_afectada:
+        l.append(f"Entidad: {a.entidad_afectada}")
+    if a.resumen:
+        l.append(f"Qué es: {a.resumen}")
+    else:
+        terminos = enc["entidad_alta"] + enc["entidad"] + enc.get("pais", []) + enc["amenaza"]
+        l.append(f"Coincide: {', '.join(terminos[:8])}")
+    if a.ttps:
+        l.append("TTP (MITRE ATT&CK):")
+        l += [f" • {t['id']} {t['nombre']} ({t['tactica']})" for t in a.ttps[:4]]
+    actor = a.actor or (h.extra.get("grupo") if h.fuente == "ransomware_live" else "")
+    if actor:
+        l.append(f"Actor: {actor}")
+    if a.credibilidad:
+        l.append(f"Credibilidad: {a.credibilidad}")
+    if a.recomendacion:
+        l.append(f"Acción sugerida: {a.recomendacion}")
+    if h.publicado:
+        l.append(f"Publicado: {h.publicado}")
+    l += ["", f"🔗 {h.url}"]
+    for extra in ("ficha", "captura"):
+        if h.extra.get(extra):
+            l.append(f"{extra.capitalize()}: {h.extra[extra]}")
+    for enlace in h.extra.get("enlaces", [])[:3]:
+        l.append(f"Enlace citado: {enlace}")
+    motor = a.motor if a.motor != "reglas" else f"reglas ({a.nota})" if a.nota else "reglas"
+    l.append(f"SHA-256 {h.sha256_contenido[:16]}… · {h.capturado} · análisis: {motor}")
+    if ".onion" in h.url:
+        l.append("Abrir solo con Tor Browser, en un equipo aislado. No interactuar.")
     return "\n".join(l)
 
 
@@ -171,8 +209,8 @@ def informe_opencti(r: dict) -> str:
         if not items:
             return [f"{titulo}: —"]
         return [f"{titulo}:"] + [f" • {x}" for x in items[:n]] + ([f" • …y {len(items) - n} más"] if len(items) > n else [])
-    l = [f"🧠 *SICDA · Informe OpenCTI* · {r['tlp']}",
-         f"*{r['nombre']}*", f"Confianza: {r['confianza']} · Publicado: {r['publicado']}"]
+    l = [f"🧠 SICDA · Informe OpenCTI · {r['tlp']}",
+         f"{r['nombre']}", f"Confianza: {r['confianza']} · Publicado: {r['publicado']}"]
     if r["descripcion"]:
         l.append(r["descripcion"][:600])
     l += [""] + bloque("IoC", r["iocs"]) + bloque("TTP (ATT&CK)", r["ttps"]) \
@@ -203,7 +241,7 @@ def corrida(seco: bool = False, solo: list[str] | None = None) -> int:
             print(f"[-] {nombre}: {e}", file=sys.stderr)
 
     ahora_utc = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    nuevos, alertas = 0, []
+    nuevos, candidatos = 0, []
     for h in recolectados:
         k = clave(h)
         previo = db.execute("SELECT notificado FROM vistos WHERE clave=?", (k,)).fetchone()
@@ -218,15 +256,39 @@ def corrida(seco: bool = False, solo: list[str] | None = None) -> int:
             db.execute("INSERT INTO vistos VALUES(?,?,?,?,?,?,?,?,0)",
                        (k, h.fuente, h.url, h.titulo[:300], h.sha256_contenido, p, ahora_utc, ahora_utc))
         if p >= UMBRAL:
-            alertas.append((h, p, enc, guardar_evidencia(h, p, enc)))
-    alertas.sort(key=lambda a: -a[1])
+            candidatos.append((h, p, enc))
+    candidatos.sort(key=lambda c: -c[1])
+
+    # --------------------------------------------------- agente: relevancia, TTP y reporte breve
+    alertas, descartados = [], []
+    for i, (h, p, enc) in enumerate(candidatos):
+        if i < IA_MAX:
+            a = agente.analizar(h)
+        else:
+            a = agente.Analisis(ttps=agente.ttps_por_reglas(f"{h.titulo} {h.texto}"),
+                                nota=f"más de {IA_MAX} candidatos en la corrida")
+        ev = guardar_evidencia(h, p, enc, a)
+        (alertas if a.relevante else descartados).append((h, p, enc, a, ev))
+    orden = {"CRÍTICA": 0, "ALTA": 1, "MEDIA": 2, "BAJA": 3}
+    alertas.sort(key=lambda x: (orden[severidad_final(x[1], x[3])], -x[1]))
+    print(f"[*] agente ({agente.proveedor()}): {len(alertas)} relevantes, {len(descartados)} descartados")
+    if not seco and descartados:
+        db.executemany("UPDATE vistos SET notificado=2 WHERE clave=?", [(clave(d[0]),) for d in descartados])
 
     envios = {}
     if alertas:
-        envios["darkweb"] = notificar.enviar(informe_darkweb(alertas, errores, inicio), canal)
-        if seco or any(v == "ok" for v in envios["darkweb"].values()):
-            if not seco:
-                db.executemany("UPDATE vistos SET notificado=1 WHERE clave=?", [(clave(a[0]),) for a in alertas])
+        res = notificar.enviar(encabezado(alertas, len(descartados), errores, inicio), canal)
+        envios["encabezado"] = res
+        enviados = []
+        for h, p, enc, a, ev in alertas[:MAX_EN_MENSAJE]:
+            r = notificar.enviar(mensaje_hallazgo(h, p, enc, a), canal)
+            if any(v == "ok" for v in r.values()):
+                enviados.append(h)
+            else:
+                envios[f"error:{clave(h)[:8]}"] = r
+        enviados += [x[0] for x in alertas[MAX_EN_MENSAJE:]] if enviados else []
+        if not seco and enviados:
+            db.executemany("UPDATE vistos SET notificado=1 WHERE clave=?", [(clave(h),) for h in enviados])
     elif os.environ.get("NOTIF_SIN_NOVEDADES", "0") == "1":
         txt = f"🛡️ SICDA · {inicio:%d/%m %H:%M} · sin hallazgos nuevos ({len(recolectados)} revisados)"
         if errores:
