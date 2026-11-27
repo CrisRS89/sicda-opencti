@@ -6,7 +6,8 @@ Para cada hallazgo que pasó el filtro de palabras clave, el agente:
      cerrado (CATALOGO) para que no invente identificadores,
   3. escribe un reporte breve: qué es, a quién afecta, credibilidad, posible actor y qué hacer.
 
-Motores (IA_PROVEEDOR): claude (por defecto), gemini, ollama o ninguno. Si el motor no está
+Motores (IA_PROVEEDOR): auto (por defecto: elige según las claves cargadas), claude, gemini,
+ollama o ninguno. Si el motor no está
 configurado, falla o declina, se usa el mapeo por reglas (ttps_por_reglas) y el hallazgo igual se
 alerta: un problema con la IA nunca hace perder una alerta.
 
@@ -18,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import unicodedata
 from dataclasses import dataclass, field
 
@@ -263,7 +265,12 @@ MOTORES = {"claude": _claude, "gemini": _gemini, "ollama": _ollama}
 
 
 def proveedor() -> str:
-    p = os.environ.get("IA_PROVEEDOR", "claude").lower()
+    """auto (por defecto): Claude si hay ANTHROPIC_API_KEY, si no Gemini si hay GEMINI_API_KEY
+    (tiene capa gratuita), si no solo reglas (gratis y sin enviar datos a nadie)."""
+    p = os.environ.get("IA_PROVEEDOR", "auto").lower() or "auto"
+    if p == "auto":
+        p = "claude" if os.environ.get("ANTHROPIC_API_KEY") else \
+            "gemini" if os.environ.get("GEMINI_API_KEY") else "ninguno"
     if p == "claude" and not os.environ.get("ANTHROPIC_API_KEY"):
         return "ninguno"
     if p == "gemini" and not os.environ.get("GEMINI_API_KEY"):
@@ -279,6 +286,8 @@ def analizar(h) -> Analisis:
         respaldo.nota = "sin motor de IA configurado"
         return respaldo
     try:
+        if p == "gemini":
+            time.sleep(float(os.environ.get("IA_PAUSA", "7")))   # capa gratuita: ~10 pedidos por minuto
         a = _a_analisis(MOTORES[p](h), p)
         if not a.ttps:                      # la IA no encontró técnica: se suman las de reglas
             a.ttps = respaldo.ttps

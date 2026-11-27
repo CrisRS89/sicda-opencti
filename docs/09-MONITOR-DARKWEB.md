@@ -128,12 +128,18 @@ la base de lo ya visto entre corridas, para no repetir alertas, y sube la eviden
 
 | Motor | Modelo por defecto | Nota |
 |---|---|---|
-| `claude` (por defecto) | `claude-opus-5-5` | Tiene activado el respaldo automático de la API: si el modelo declina un contenido, la API lo reintenta con otro modelo |
-| `gemini` | `gemini-2.5-flash` | Usa `GEMINI_API_KEY`, la misma clave que el resto de SICDA |
+| `auto` (por defecto) | — | Usa Claude si cargaste `ANTHROPIC_API_KEY`, si no Gemini si cargaste `GEMINI_API_KEY`, si no solo reglas |
+| `claude` | `claude-opus-5-5` | Tiene activado el respaldo automático de la API: si el modelo declina un contenido, la API lo reintenta con otro modelo |
+| `gemini` | `gemini-2.5-flash` | **Capa gratuita.** Espera 7 s entre pedidos para no pasar el límite por minuto. En la capa gratuita, Google puede usar lo que se le envía para mejorar sus productos |
 | `ollama` | `qwen2.5:7b` | Local y gratis. Solo para el servidor propio, no para GitHub Actions |
-| `ninguno` | — | Solo reglas |
+| `ninguno` | — | Solo reglas: gratis y no envía nada a ningún tercero |
 
-**Costo estimado con Claude:** cada hallazgo analizado cuesta del orden de 3 centavos de dólar. Solo se
+**Opción 100 % gratis:** no cargues `ANTHROPIC_API_KEY`. Sin ninguna clave de IA funciona solo con reglas;
+con `GEMINI_API_KEY` usa la capa gratuita de Gemini. GitHub Actions, Telegram, DuckDuckGo y el token de
+GitHub también son gratis, y el consumo (3 corridas por día) entra en los 2000 minutos mensuales gratis
+de Actions para repositorios privados.
+
+**Costo estimado con Claude (opcional):** cada hallazgo analizado cuesta del orden de 3 centavos de dólar. Solo se
 analiza lo que pasa el filtro y nunca más de `IA_MAX_POR_CORRIDA` (25) hallazgos por corrida. La primera
 corrida puede acercarse a ese tope porque todo es nuevo; después lo normal son pocos hallazgos por día.
 Para bajar el costo podés poner `IA_MODELO=claude-haiku-5-5`, con menos profundidad de análisis.

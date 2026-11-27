@@ -28,7 +28,7 @@ jobs:
       NOTIF_CANAL: telegram
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_IDS: ${{ secrets.TELEGRAM_CHAT_IDS }}
-      IA_PROVEEDOR: ${{ vars.IA_PROVEEDOR || 'claude' }}
+      IA_PROVEEDOR: ${{ vars.IA_PROVEEDOR || 'auto' }}
       IA_MODELO: ${{ vars.IA_MODELO }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
